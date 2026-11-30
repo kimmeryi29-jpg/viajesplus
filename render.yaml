@@ -5,6 +5,7 @@ services:
     name: viajesplus
     runtime: docker
     plan: free
+    region: virginia
     healthCheckPath: /actuator/health
     envVars:
       - key: SPRING_PROFILES_ACTIVE
@@ -25,5 +26,6 @@ services:
 databases:
   - name: viajesplus-db
     plan: free
+    region: virginia
     databaseName: viajesplus
     user: viajesplus
