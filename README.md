@@ -23,7 +23,7 @@ en una agencia de viajes. Proyecto de Desarrollo de Aplicaciones Empresariales c
 
 ## Arquitectura
 
-Monolito por capas (ADR-001): `domain` (reglas del negocio sin Spring), `application` (casos de uso),
+Monolito Spring Boot con paquetes hexagonales (ADR-001): `domain` (reglas del negocio sin Spring), `application` (casos de uso),
 `adapter` (web con Thymeleaf, API REST, persistencia JPA y avisos) y `config` (seguridad, OpenAPI y datos de demostración).
 Las reglas viven en el dominio y se prueban sin base de datos. Por ejemplo, el reembolso al cancelar (CR-001, RN-08):
 
