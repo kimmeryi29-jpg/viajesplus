@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Cartera')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: topbar('pagos')}"></header>
+<main class="page">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <div class="page-head">
+        <div>
+            <h1>Cartera</h1>
+            <p>Reservas confirmadas con lo pagado y el saldo. Abre una para registrar un pago o emitir la factura cuando quede pagada.</p>
+        </div>
+    </div>
+    <div class="tally tally--3">
+        <div><b th:text="${#lists.size(accounts)}">4</b><span>reservas confirmadas</span></div>
+        <div><b th:text="${@fmt.money(collected)}">$0</b><span>recaudado</span></div>
+        <div><b th:text="${@fmt.money(receivable)}">$0</b><span>por cobrar</span></div>
+    </div>
+    <div class="table-wrap" th:unless="${#lists.isEmpty(accounts)}">
+        <table>
+            <thead><tr><th>Reserva</th><th>Cliente</th><th>Salida</th><th class="num">Total</th><th class="num">Pagado</th><th class="num">Saldo</th><th>Factura</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="a : ${accounts}" th:with="r=${a.reservation()}">
+                <td class="code" th:text="${r.code}">VP-1</td>
+                <td th:text="${r.customer.fullName}">Laura</td>
+                <td><span th:text="${r.departure.tourPackage.iata}"></span> <span class="muted small" th:text="${@fmt.date(r.departure.departureDate)}"></span></td>
+                <td class="num" th:text="${@fmt.money(r.totalAmount)}"></td>
+                <td class="num" th:text="${@fmt.money(a.paid())}"></td>
+                <td class="num" th:text="${@fmt.money(a.balance())}"></td>
+                <td>
+                    <a th:if="${a.invoice() != null}" th:href="@{/facturas/{n}(n=${a.invoice().number})}" th:text="${a.invoice().number}"></a>
+                    <span th:if="${a.invoice() == null and a.fullyPaid()}" class="status status--PENDIENTE">Por facturar</span>
+                    <span th:if="${a.invoice() == null and !a.fullyPaid()}" class="muted small">Con saldo</span>
+                </td>
+                <td><a th:href="@{/contador/reservas/{c}(c=${r.code})}">Abrir</a></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="empty" th:if="${#lists.isEmpty(accounts)}">
+        <h2>No hay reservas confirmadas</h2>
+        <p>Cuando un agente confirme una reserva aparecerá aquí para registrar sus pagos.</p>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

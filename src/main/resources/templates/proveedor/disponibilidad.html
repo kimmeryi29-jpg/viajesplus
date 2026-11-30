@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Disponibilidad')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: topbar('disponibilidad')}"></header>
+<main class="page">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <div class="page-head">
+        <div>
+            <h1>Disponibilidad de tus hoteles</h1>
+            <p>Informa cuántos huéspedes puedes recibir y la tarifa por noche en cada salida. Sin una disponibilidad confirmada, la agencia no confirma reservas para esa salida.</p>
+        </div>
+    </div>
+
+    <section class="section" th:each="h : ${hotels}" style="margin-top:0;margin-bottom:48px">
+        <h2 th:text="${h.name}">Casa Lorenzo</h2>
+        <p class="muted" style="margin:4px 0 16px" th:text="${h.destination} + ', ' + ${h.address} + '. ' + ${h.stars} + ' estrellas.'">Cartagena</p>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr><th>Salida</th><th>Paquete</th><th class="num">Asignados</th><th colspan="4">Huéspedes que puedes recibir, tarifa por noche y estado</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="d : ${departures}" th:if="${d.tourPackage.destination == h.destination}"
+                    th:with="a=${reported.get(h.id + ':' + d.id)}" th:id="'h' + ${h.id} + '-s' + ${d.id}">
+                    <td class="code" th:text="${@fmt.date(d.departureDate)}">mié 2 dic</td>
+                    <td th:text="${d.tourPackage.name}">Cartagena colonial</td>
+                    <td class="num" th:text="${a != null} ? ${a.guestsAssigned} : 0">0</td>
+                    <td colspan="4">
+                        <form th:action="@{/proveedor/disponibilidad}" method="post" class="inline-form" style="flex-wrap:wrap">
+                            <input type="hidden" name="hotel" th:value="${h.id}">
+                            <input type="hidden" name="salida" th:value="${d.id}">
+                            <label class="visually-hidden" th:for="'g' + ${h.id} + '-' + ${d.id}">Huéspedes</label>
+                            <input th:id="'g' + ${h.id} + '-' + ${d.id}" type="number" name="huespedes" min="0" style="width:96px"
+                                   th:value="${a != null} ? ${a.guestCapacity} : ''" placeholder="0">
+                            <label class="visually-hidden" th:for="'t' + ${h.id} + '-' + ${d.id}">Tarifa por noche</label>
+                            <input th:id="'t' + ${h.id} + '-' + ${d.id}" type="number" name="tarifa" min="0" step="1000" style="width:140px"
+                                   th:value="${a != null} ? ${a.ratePerNight.longValue()} : ''" placeholder="Tarifa">
+                            <label class="check"><input type="checkbox" name="confirmada" value="true" th:checked="${a != null and a.confirmed}"> Confirmada</label>
+                            <button class="btn btn--ghost" type="submit">Guardar</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div class="empty" th:if="${#lists.isEmpty(hotels)}">
+        <h2>No tienes hoteles registrados</h2>
+        <p>Pide al administrador que asocie tus hoteles a tu cuenta.</p>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

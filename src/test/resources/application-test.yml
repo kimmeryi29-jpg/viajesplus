@@ -1,0 +1,8 @@
+spring:
+  datasource:
+    # Una base en memoria distinta por contexto de prueba
+    url: jdbc:h2:mem:vp-${random.uuid};MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+viajesplus:
+  demo-data: false
+  notifications:
+    dispatch-interval-ms: 3600000   # en pruebas el despacho se invoca a mano

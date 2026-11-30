@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Descuentos')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: topbar('descuentos')}"></header>
+<main class="page">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <div class="page-head">
+        <div>
+            <h1>Descuentos por aprobar</h1>
+            <p>Un descuento solo cambia el total de la reserva cuando lo apruebas. La decisión queda en la auditoría.</p>
+        </div>
+    </div>
+    <div class="inbox">
+        <article class="slot" th:each="d : ${pending}" th:with="r=${d.reservation}">
+            <div class="date-tile">
+                <b th:text="${@fmt.percent(d.percent)}">10 %</b>
+                <span>dcto.</span>
+            </div>
+            <div>
+                <div class="slot__head">
+                    <span class="slot__code" th:text="${r.code}">VP-1</span>
+                    <span th:text="${r.departure.tourPackage.name}"></span>
+                </div>
+                <p class="slot__who" th:text="${r.customer.fullName} + ', ' + ${r.travelers} + ' viajeros. Total sin descuento: ' + ${@fmt.money(r.grossAmount)}"></p>
+                <p style="margin-top:10px"><span class="muted" th:text="${d.requestedBy.fullName} + ': '"></span><span th:text="${d.reason}"></span></p>
+            </div>
+            <form class="slot__actions" th:action="@{/gerente/descuentos/{id}(id=${d.id})}" method="post">
+                <label class="visually-hidden" th:for="'n-' + ${d.id}">Nota</label>
+                <input th:id="'n-' + ${d.id}" name="nota" type="text" maxlength="500" placeholder="Nota (opcional)">
+                <button class="btn" type="submit" name="decision" value="aprobar">Aprobar</button>
+                <button class="btn btn--danger" type="submit" name="decision" value="rechazar">Rechazar</button>
+            </form>
+        </article>
+    </div>
+    <div class="empty" th:if="${#lists.isEmpty(pending)}">
+        <h2>No hay descuentos por aprobar</h2>
+        <p>Cuando un asesor proponga uno, te llegará un aviso y aparecerá aquí.</p>
+    </div>
+
+    <section class="section" th:unless="${#lists.isEmpty(recent)}">
+        <h2>Historial</h2>
+        <div class="table-wrap" style="margin-top:16px">
+            <table>
+                <thead><tr><th>Reserva</th><th class="num">%</th><th>Estado</th><th>Propuso</th><th>Decidió</th><th>Nota</th></tr></thead>
+                <tbody>
+                <tr th:each="d : ${recent}">
+                    <td class="code" th:text="${d.reservation.code}"></td>
+                    <td class="num" th:text="${@fmt.percent(d.percent)}"></td>
+                    <td th:text="${d.status.label()}"></td>
+                    <td class="small" th:text="${d.requestedBy.username}"></td>
+                    <td class="small" th:text="${d.decidedBy != null} ? ${d.decidedBy.username} : '—'"></td>
+                    <td class="small muted" th:text="${d.decisionNote} ?: ''"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

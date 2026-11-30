@@ -1,31 +1,29 @@
-# Blueprint de Render: entorno de pruebas de ViajesPlus (Sprint 1).
-databases:
-  - name: viajesplus-db
-    databaseName: viajesplus
-    user: viajesplus
-    plan: free
-    region: virginia
-
+# Blueprint de Render: app (Docker) + PostgreSQL gratis.
+# En Render: New → Blueprint → elegir este repositorio.
 services:
   - type: web
     name: viajesplus
     runtime: docker
     plan: free
-    region: virginia
-    autoDeployTrigger: commit
     healthCheckPath: /actuator/health
     envVars:
-      - key: PORT
-        value: "8080"
+      - key: SPRING_PROFILES_ACTIVE
+        value: postgres
+      - key: DEMO_DATA
+        value: "true"
       - key: DB_HOST
         fromDatabase: { name: viajesplus-db, property: host }
       - key: DB_PORT
         fromDatabase: { name: viajesplus-db, property: port }
       - key: DB_NAME
         fromDatabase: { name: viajesplus-db, property: database }
-      - key: SPRING_DATASOURCE_USERNAME
+      - key: DB_USER
         fromDatabase: { name: viajesplus-db, property: user }
-      - key: SPRING_DATASOURCE_PASSWORD
+      - key: DB_PASSWORD
         fromDatabase: { name: viajesplus-db, property: password }
-      - key: VIAJESPLUS_DEMO_PASSWORD
-        value: Viajes2026
+
+databases:
+  - name: viajesplus-db
+    plan: free
+    databaseName: viajesplus
+    user: viajesplus

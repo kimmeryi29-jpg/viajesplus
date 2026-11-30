@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · ViajesPlus'">ViajesPlus</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+    <link rel="preload" th:href="@{/fonts/archivo-latin-wdth-normal.woff2}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
+</head>
+<body>
+
+<svg th:fragment="mark" class="mark" width="22" height="22" viewBox="0 0 32 32" aria-hidden="true">
+    <rect width="32" height="32" rx="7" fill="#0B6B6F"/>
+    <path d="M7 21.5c4-6.5 10-10 18-11" fill="none" stroke="#F1B83A" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 4.6"/>
+    <circle cx="25" cy="10.5" r="2.6" fill="#fff"/>
+</svg>
+
+<svg th:fragment="plane" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+    <path fill="currentColor" d="M21.4 11.1 14 8.3V3.6c0-1-.9-1.9-2-1.9s-2 .9-2 1.9v4.7L2.6 11.1a1 1 0 0 0-.6.9v1.2l8-2v4.9l-2.3 1.6v1.6l4.3-1.2 4.3 1.2v-1.6L14 16.1v-4.9l8 2V12a1 1 0 0 0-.6-.9z" transform="rotate(90 12 12)"/>
+</svg>
+
+<header th:fragment="topbar(active)" class="topbar">
+    <div class="topbar__inner">
+        <a class="wordmark" th:href="@{/}">
+            <svg th:replace="~{fragments/layout :: mark}"></svg>viajesplus
+        </a>
+        <nav class="nav" aria-label="Principal" th:with="role=${me != null} ? ${me.role.name()} : 'PUBLICO'">
+            <a th:if="${role == 'PUBLICO' or role == 'CLIENTE' or role == 'ASESOR'}" th:href="@{/paquetes}" th:attrappend="aria-current=${active == 'paquetes'} ? 'page'">Paquetes</a>
+            <a th:if="${role == 'CLIENTE'}" th:href="@{/mis-reservas}" th:attrappend="aria-current=${active == 'mis-reservas'} ? 'page'">Mis reservas</a>
+            <a th:if="${role == 'ASESOR'}" th:href="@{/asesor/descuentos}" th:attrappend="aria-current=${active == 'descuentos'} ? 'page'">Descuentos</a>
+            <a th:if="${role == 'AGENTE'}" th:href="@{/agente/bandeja}" th:attrappend="aria-current=${active == 'bandeja'} ? 'page'">Por decidir</a>
+            <a th:if="${role == 'PROVEEDOR_HOTEL'}" th:href="@{/proveedor/disponibilidad}" th:attrappend="aria-current=${active == 'disponibilidad'} ? 'page'">Disponibilidad</a>
+            <a th:if="${role == 'COORDINADOR'}" th:href="@{/coordinador/salidas}" th:attrappend="aria-current=${active == 'salidas'} ? 'page'">Salidas</a>
+            <a th:if="${role == 'GUIA' or role == 'CONDUCTOR'}" th:href="@{/ruta}" th:attrappend="aria-current=${active == 'ruta'} ? 'page'">Mis salidas</a>
+            <th:block th:if="${role == 'CONTADOR'}">
+                <a th:href="@{/contador/pagos}" th:attrappend="aria-current=${active == 'pagos'} ? 'page'">Cartera</a>
+                <a th:href="@{/contador/facturas}" th:attrappend="aria-current=${active == 'facturas'} ? 'page'">Facturas</a>
+                <a th:href="@{/contador/reembolsos}" th:attrappend="aria-current=${active == 'reembolsos'} ? 'page'">Reembolsos</a>
+            </th:block>
+            <th:block th:if="${role == 'GERENTE'}">
+                <a th:href="@{/gerente/reporte}" th:attrappend="aria-current=${active == 'reporte'} ? 'page'">Reporte</a>
+                <a th:href="@{/gerente/descuentos}" th:attrappend="aria-current=${active == 'descuentos'} ? 'page'">Descuentos</a>
+                <a th:href="@{/gerente/excepciones}" th:attrappend="aria-current=${active == 'excepciones'} ? 'page'">Excepciones</a>
+            </th:block>
+            <th:block th:if="${role == 'ADMIN'}">
+                <a th:href="@{/admin/usuarios}" th:attrappend="aria-current=${active == 'usuarios'} ? 'page'">Usuarios</a>
+                <a th:href="@{/admin/catalogo}" th:attrappend="aria-current=${active == 'catalogo'} ? 'page'">Catálogo</a>
+            </th:block>
+            <a th:if="${role == 'GERENTE' or role == 'ADMIN'}" th:href="@{/gerente/auditoria}" th:attrappend="aria-current=${active == 'auditoria'} ? 'page'">Auditoría</a>
+        </nav>
+        <div class="who" th:if="${me != null}">
+            <a class="bell" th:href="@{/avisos}" th:attr="aria-label=${unread > 0} ? ${unread + ' avisos sin leer'} : 'Avisos'">
+                <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg>
+                <b th:if="${unread > 0}" th:text="${unread}">2</b>
+            </a>
+            <a class="who__name" th:href="@{/panel}"><strong th:text="${me.firstName}">Laura</strong><span th:text="${me.role.label()}">Cliente</span></a>
+            <form th:action="@{/logout}" method="post"><button class="linkish" type="submit">Salir</button></form>
+        </div>
+        <div class="who" th:if="${me == null}">
+            <a class="linkish" th:href="@{/login}">Ingresar</a>
+            <a class="btn btn--small" th:href="@{/registro}">Crear cuenta</a>
+        </div>
+    </div>
+</header>
+
+<div th:fragment="flash">
+    <div class="flash" role="status" th:if="${ok}" th:text="${ok}">Listo.</div>
+    <div class="flash flash--error" role="alert" th:if="${error}">
+        <strong th:text="${error}">No se pudo.</strong>
+        <code th:if="${errorCode != null and errorCode != 'DATOS_INVALIDOS'}" th:text="${errorCode}">CUPO_INSUFICIENTE</code>
+    </div>
+</div>
+
+<span th:fragment="status(s)" th:class="'status status--' + ${s.name()}" th:text="${s.label()}">Pendiente</span>
+
+<footer th:fragment="footer" class="footer">
+    <span>ViajesPlus, agencia de viajes con salidas desde Bogotá.</span>
+    <span><a th:href="@{/paquetes}">Paquetes</a> <a th:href="@{/swagger-ui.html}">API</a></span>
+</footer>
+</body>
+</html>

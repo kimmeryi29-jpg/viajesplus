@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Descuentos')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: topbar('descuentos')}"></header>
+<main class="page">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <div class="page-head">
+        <div>
+            <h1>Proponer descuentos</h1>
+            <p>Para cerrar una venta especial, propón un descuento de hasta 30 % con su motivo. Solo aplica cuando el Gerente lo aprueba, y debe aprobarse antes del primer pago.</p>
+        </div>
+        <a class="btn btn--ghost" th:href="@{/paquetes}">Cotizar un paquete</a>
+    </div>
+
+    <div class="inbox">
+        <article class="slot" th:each="r : ${reservations}" th:with="d=${r.departure}" th:id="${r.code}">
+            <div class="date-tile">
+                <b th:text="${@fmt.day(d.departureDate)}">2</b>
+                <span th:text="${@fmt.month(d.departureDate)}">dic</span>
+            </div>
+            <div>
+                <div class="slot__head">
+                    <span class="slot__code" th:text="${r.code}">VP-1</span>
+                    <span th:text="${d.tourPackage.iata} + ', ' + ${d.tourPackage.name}"></span>
+                    <span th:replace="~{fragments/layout :: status(${r.status})}"></span>
+                </div>
+                <p class="slot__who" th:text="${r.customer.fullName} + ', ' + ${r.travelers} + ' viajeros, ' + ${@fmt.money(r.grossAmount)}"></p>
+                <p class="small muted" style="margin-top:10px" th:if="${waiting.contains(r.id)}">Hay un descuento esperando la aprobación del Gerente.</p>
+                <details class="reject" th:unless="${waiting.contains(r.id)}"
+                         th:attr="open=${target == r.code and error != null} ? 'open' : null">
+                    <summary style="color:var(--sea)">Proponer descuento</summary>
+                    <form th:action="@{/asesor/reservas/{c}/descuento(c=${r.code})}" method="post">
+                        <div class="inline-form">
+                            <label class="visually-hidden" th:for="'p-' + ${r.code}">Porcentaje</label>
+                            <input th:id="'p-' + ${r.code}" name="porcentaje" type="number" min="1" max="30" step="0.5" style="width:110px" placeholder="%" required>
+                            <span class="muted small">% sobre el total</span>
+                        </div>
+                        <label th:for="'m-' + ${r.code}">Motivo para el Gerente</label>
+                        <textarea th:id="'m-' + ${r.code}" name="motivo" rows="2" maxlength="500" required
+                                  placeholder="Por ejemplo: grupo familiar de 6 que repite con la agencia."></textarea>
+                        <div><button class="btn" type="submit">Enviar al Gerente</button></div>
+                    </form>
+                </details>
+            </div>
+        </article>
+    </div>
+    <div class="empty" th:if="${#lists.isEmpty(reservations)}">
+        <h2>No hay reservas para descontar</h2>
+        <p>Se puede proponer descuento a reservas pendientes o confirmadas que aún no tengan pagos.</p>
+    </div>
+
+    <section class="section" th:unless="${#lists.isEmpty(recent)}">
+        <h2>Solicitudes recientes</h2>
+        <div class="table-wrap" style="margin-top:16px">
+            <table>
+                <thead><tr><th>Reserva</th><th class="num">%</th><th>Motivo</th><th>Estado</th><th>Propuso</th></tr></thead>
+                <tbody>
+                <tr th:each="d : ${recent}">
+                    <td class="code" th:text="${d.reservation.code}"></td>
+                    <td class="num" th:text="${@fmt.percent(d.percent)}"></td>
+                    <td class="small" th:text="${d.reason}"></td>
+                    <td th:text="${d.status.label()}"></td>
+                    <td class="small" th:text="${d.requestedBy.username}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

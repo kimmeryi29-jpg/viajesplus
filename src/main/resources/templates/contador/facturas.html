@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Facturas')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: topbar('facturas')}"></header>
+<main class="page">
+    <div class="page-head">
+        <div>
+            <h1>Facturas</h1>
+            <p>Cada factura queda asociada a su reserva y se envía al cliente al emitirla.</p>
+        </div>
+    </div>
+    <div class="table-wrap" th:unless="${#lists.isEmpty(invoices)}">
+        <table>
+            <thead><tr><th>Número</th><th>Reserva</th><th>Cliente</th><th>Emitida</th><th class="num">Total</th></tr></thead>
+            <tbody>
+            <tr th:each="i : ${invoices}">
+                <td class="code"><a th:href="@{/facturas/{n}(n=${i.number})}" th:text="${i.number}"></a></td>
+                <td class="code" th:text="${i.reservation.code}"></td>
+                <td th:text="${i.customerName}"></td>
+                <td th:text="${@fmt.stamp(i.issuedAt)}"></td>
+                <td class="num" th:text="${@fmt.money(i.totalAmount)}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="empty" th:if="${#lists.isEmpty(invoices)}">
+        <h2>Aún no hay facturas</h2>
+        <p>Emite una desde la cartera cuando una reserva quede pagada.</p>
+        <a class="btn btn--ghost" th:href="@{/contador/pagos}">Ir a la cartera</a>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

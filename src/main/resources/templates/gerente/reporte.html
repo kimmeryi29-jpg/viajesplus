@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Reporte de reservas')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: topbar('reporte')}"></header>
+<main class="page">
+    <div class="flash flash--error" role="alert" th:if="${error}"><strong th:text="${error}"></strong></div>
+    <div class="page-head">
+        <div>
+            <h1>Reporte de reservas</h1>
+            <p>Filtra por estado, destino y mes de salida. Exporta lo que ves a CSV para abrirlo en Excel.</p>
+        </div>
+        <a class="btn btn--ghost" th:href="@{/gerente/reporte.csv(estado=${estado},destino=${destino},mes=${mes})}">Exportar CSV</a>
+    </div>
+
+    <form class="filters" th:action="@{/gerente/reporte}" method="get">
+        <div class="field">
+            <label for="estado">Estado</label>
+            <select id="estado" name="estado">
+                <option value="">Todos</option>
+                <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s.label()}" th:selected="${estado == s.name()}"></option>
+            </select>
+        </div>
+        <div class="field">
+            <label for="destino">Destino</label>
+            <select id="destino" name="destino">
+                <option value="">Todos</option>
+                <option th:each="d : ${destinations}" th:value="${d}" th:text="${d}" th:selected="${destino == d}"></option>
+            </select>
+        </div>
+        <div class="field">
+            <label for="mes">Mes de salida</label>
+            <input id="mes" name="mes" type="month" th:value="${mes}">
+        </div>
+        <div class="field filters__go">
+            <button class="btn" type="submit">Filtrar</button>
+            <a class="linkish" th:href="@{/gerente/reporte}">Limpiar</a>
+        </div>
+    </form>
+
+    <div class="tally tally--3">
+        <div><b th:text="${report.count()}">0</b><span>reservas</span></div>
+        <div><b th:text="${report.travelers()}">0</b><span>viajeros</span></div>
+        <div><b th:text="${@fmt.money(report.amount())}">$0</b><span>en ventas</span></div>
+    </div>
+
+    <div class="report-groups">
+        <section>
+            <h3>Por estado</h3>
+            <table>
+                <tbody>
+                <tr th:each="row : ${report.byStatus()}">
+                    <td th:text="${row.key()}"></td>
+                    <td class="num" th:text="${row.count()}"></td>
+                    <td class="num" th:text="${@fmt.money(row.amount())}"></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(report.byStatus())}"><td class="muted">Sin datos</td></tr>
+                </tbody>
+            </table>
+        </section>
+        <section>
+            <h3>Por destino</h3>
+            <table>
+                <tbody>
+                <tr th:each="row : ${report.byDestination()}">
+                    <td th:text="${row.key()}"></td>
+                    <td class="num" th:text="${row.count()}"></td>
+                    <td class="num" th:text="${@fmt.money(row.amount())}"></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(report.byDestination())}"><td class="muted">Sin datos</td></tr>
+                </tbody>
+            </table>
+        </section>
+        <section>
+            <h3>Por mes de salida</h3>
+            <table>
+                <tbody>
+                <tr th:each="row : ${report.byMonth()}">
+                    <td th:text="${row.key()}"></td>
+                    <td class="num" th:text="${row.count()}"></td>
+                    <td class="num" th:text="${@fmt.money(row.amount())}"></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(report.byMonth())}"><td class="muted">Sin datos</td></tr>
+                </tbody>
+            </table>
+        </section>
+    </div>
+
+    <section class="section">
+        <h2>Detalle</h2>
+        <div class="table-wrap" style="margin-top:16px">
+            <table>
+                <thead><tr><th>Reserva</th><th>Estado</th><th>Destino</th><th>Salida</th><th class="num">Viajeros</th><th class="num">Total</th></tr></thead>
+                <tbody>
+                <tr th:each="r : ${report.rows()}">
+                    <td class="code"><a th:href="@{/reservas/{c}(c=${r.code})}" th:text="${r.code}"></a></td>
+                    <td><span th:replace="~{fragments/layout :: status(${r.status})}"></span></td>
+                    <td th:text="${r.departure.tourPackage.destination}"></td>
+                    <td th:text="${@fmt.date(r.departure.departureDate)}"></td>
+                    <td class="num" th:text="${r.travelers}"></td>
+                    <td class="num" th:text="${@fmt.money(r.totalAmount)}"></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(report.rows())}"><td colspan="6" class="muted">No hay reservas con esos filtros.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -2,8 +2,5 @@ target/
 .idea/
 *.iml
 .vscode/
-.settings/
-.project
-.classpath
-.factorypath
 .DS_Store
+*.log

@@ -1,0 +1,290 @@
+openapi: 3.0.3
+info:
+  title: ViajesPlus API
+  version: 1.1.0
+  description: |
+    Contrato aprobado en la Puerta 2 y actualizado por CR-001. La aplicación publica la versión
+    generada desde el código en /v3/api-docs (Swagger UI en /swagger-ui.html).
+    Errores de negocio: 422 application/problem+json con `code` y, si aplica, `errors[].field`.
+servers:
+  - url: http://localhost:8080/api/v1
+security:
+  - basic: []
+  - oidc: []
+
+paths:
+  /me:
+    get:
+      summary: Usuario autenticado y su rol (HU-06)
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Me" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /packages:
+    get:
+      summary: Paquetes con sus próximas salidas
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Package" } } } } }
+
+  /packages/{id}/quote:
+    get:
+      summary: Cotizar (HU-11, HU-12 · RN-01) — CLIENTE, ASESOR, AGENTE, GERENTE
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: travelers, in: query, required: true, schema: { type: integer, minimum: 1, maximum: 20 } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Quote" } } } }
+        "422": { $ref: "#/components/responses/BusinessRule" }
+
+  /reservations:
+    post:
+      summary: Solicitar una reserva; queda PENDIENTE (HU-13, HU-14) — CLIENTE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                packageId: { type: integer }
+                departureDate: { type: string, format: date }
+                travelers: { type: integer, minimum: 1, maximum: 20 }
+      responses:
+        "201": { description: Creada, content: { application/json: { schema: { $ref: "#/components/schemas/Reservation" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/BusinessRule" }
+
+  /reservations/mine:
+    get:
+      summary: Mis reservas (HU-15) — CLIENTE
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Reservation" } } } } }
+
+  /reservations/pending:
+    get:
+      summary: Bandeja del agente, por fecha de salida (HU-16) — AGENTE
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Reservation" } } } } }
+
+  /reservations/{code}:
+    get:
+      summary: Detalle (la de otro cliente responde 403)
+      parameters: [ { $ref: "#/components/parameters/Code" } ]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Reservation" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No existe }
+
+  /reservations/{code}/confirm:
+    post:
+      summary: Confirmar (HU-17 a HU-20) — AGENTE
+      description: "422 con code: CUPO_INSUFICIENTE, ANTELACION_INSUFICIENTE, SIN_DISPONIBILIDAD o ESTADO_INVALIDO"
+      parameters: [ { $ref: "#/components/parameters/Code" } ]
+      responses:
+        "200": { description: CONFIRMADA, content: { application/json: { schema: { $ref: "#/components/schemas/Reservation" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: Otra persona decidió la misma reserva al mismo tiempo }
+        "422": { $ref: "#/components/responses/BusinessRule" }
+
+  /reservations/{code}/reject:
+    post:
+      summary: Rechazar con motivo (HU-21) — AGENTE
+      parameters: [ { $ref: "#/components/parameters/Code" } ]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { reason: { type: string, maxLength: 500 } } }
+      responses:
+        "200": { description: RECHAZADA }
+        "422": { $ref: "#/components/responses/BusinessRule" }
+
+  /reservations/{code}/hotel:
+    post:
+      summary: Asignar hotel a una reserva CONFIRMADA (HU-24, HU-25) — COORDINADOR
+      parameters: [ { $ref: "#/components/parameters/Code" } ]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { hotelId: { type: integer } } }
+      responses:
+        "200": { description: OK }
+        "422": { $ref: "#/components/responses/BusinessRule" }
+
+  /reservations/{code}/cancellation-preview:
+    get:
+      summary: Reembolso si cancelo hoy (CR-001) — CLIENTE dueño
+      parameters: [ { $ref: "#/components/parameters/Code" } ]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: string }
+                  refundPercent: { type: integer, enum: [0, 50, 100] }
+                  refundAmount: { type: number }
+                  daysBeforeDeparture: { type: integer }
+
+  /reservations/{code}/cancel:
+    post:
+      summary: Cancelar con reembolso (HU-31 a HU-36) — CLIENTE dueño
+      parameters: [ { $ref: "#/components/parameters/Code" } ]
+      responses:
+        "200": { description: CANCELADA con refundPercent y refundAmount }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/BusinessRule" }
+
+  /reservations/{code}/audit:
+    get:
+      summary: Historial auditado (HU-08) — GERENTE, ADMIN
+      parameters: [ { $ref: "#/components/parameters/Code" } ]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Audit" } } } } }
+
+  /departures/{id}/hotels:
+    get:
+      summary: Hoteles con disponibilidad informada — COORDINADOR, AGENTE
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      responses: { "200": { description: OK } }
+
+  /departures/{id}/crew:
+    put:
+      summary: Asignar guía y conductor (HU-26 a HU-30) — COORDINADOR
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { guideId: { type: integer }, driverId: { type: integer } } }
+      responses:
+        "200": { description: OK }
+        "422": { description: "CRUCE_GUIA, CRUCE_CONDUCTOR o ROL_INVALIDO" }
+
+  /departures/{id}/capacity:
+    patch:
+      summary: Ajustar cupo (no por debajo de lo confirmado) — COORDINADOR
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { capacity: { type: integer, minimum: 1 } } }
+      responses: { "200": { description: OK }, "422": { $ref: "#/components/responses/BusinessRule" } }
+
+  /hotel-availability:
+    put:
+      summary: Informar disponibilidad y tarifa de mi hotel (HU-20) — PROVEEDOR_HOTEL
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                hotelId: { type: integer }
+                departureId: { type: integer }
+                guestCapacity: { type: integer, minimum: 0 }
+                ratePerNight: { type: number }
+                confirmed: { type: boolean }
+      responses: { "200": { description: OK }, "403": { $ref: "#/components/responses/Forbidden" } }
+
+  /refunds:
+    get:
+      summary: Cancelaciones con porcentaje, monto y fecha (HU-36) — CONTADOR
+      responses: { "200": { description: OK } }
+
+  /audit:
+    get:
+      summary: Últimos registros de auditoría — GERENTE, ADMIN
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, default: 100, maximum: 500 } }
+      responses: { "200": { description: OK } }
+
+  /tours/{id}/itinerary:
+    get:
+      summary: "HU5 (extendido): itinerario, grupo y hotel — guía o conductor asignado"
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      responses: { "200": { description: OK }, "403": { $ref: "#/components/responses/Forbidden" } }
+
+  /tours/{id}/incidents:
+    post:
+      summary: "HU-45 (extendido): reportar una novedad — GUIA asignado"
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { message: { type: string, maxLength: 1000 } } }
+      responses: { "201": { description: Registrada } }
+
+components:
+  securitySchemes:
+    basic: { type: http, scheme: basic }
+    oidc: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    Code: { name: code, in: path, required: true, schema: { type: string, example: VP-7K2M9Q } }
+    Id: { name: id, in: path, required: true, schema: { type: integer } }
+  responses:
+    Unauthorized: { description: No autenticado, content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } } }
+    Forbidden: { description: Sin permiso, content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } } }
+    BusinessRule: { description: Regla de negocio, content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } } }
+  schemas:
+    Problem:
+      type: object
+      properties:
+        status: { type: integer, example: 422 }
+        title: { type: string }
+        detail: { type: string }
+        code:
+          type: string
+          enum: [DATOS_INVALIDOS, CUPO_INSUFICIENTE, ANTELACION_INSUFICIENTE, SIN_DISPONIBILIDAD, MOTIVO_REQUERIDO,
+                 ESTADO_INVALIDO, SALIDA_CUMPLIDA, HOTEL_NO_DISPONIBLE, CRUCE_GUIA, CRUCE_CONDUCTOR, ROL_INVALIDO]
+        errors:
+          type: array
+          items: { type: object, properties: { field: { type: string }, message: { type: string } } }
+    Me:
+      type: object
+      properties: { username: { type: string }, fullName: { type: string }, role: { type: string }, roleLabel: { type: string } }
+    Package:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string }
+        name: { type: string }
+        iata: { type: string }
+        pricePerPerson: { type: number }
+        durationDays: { type: integer }
+        itinerary: { type: array, items: { type: string } }
+        departures: { type: array, items: { type: object } }
+    Quote:
+      type: object
+      properties: { packageId: { type: integer }, pricePerPerson: { type: number }, travelers: { type: integer }, total: { type: number, example: 3600000 } }
+    Reservation:
+      type: object
+      properties:
+        code: { type: string }
+        status: { type: string, enum: [PENDIENTE, CONFIRMADA, RECHAZADA, CANCELADA] }
+        customer: { type: string }
+        packageCode: { type: string }
+        packageName: { type: string }
+        departureDate: { type: string, format: date }
+        departureTime: { type: string }
+        meetingPoint: { type: string }
+        travelers: { type: integer }
+        unitPrice: { type: number }
+        totalAmount: { type: number }
+        rejectionReason: { type: string, nullable: true }
+        hotel: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        decidedAt: { type: string, format: date-time, nullable: true }
+        refundPercent: { type: number, nullable: true }
+        refundAmount: { type: number, nullable: true }
+        cancelledAt: { type: string, format: date-time, nullable: true }
+    Audit:
+      type: object
+      properties:
+        action: { type: string, example: CONFIRMAR }
+        fromStatus: { type: string }
+        toStatus: { type: string }
+        actor: { type: string }
+        actorRole: { type: string }
+        at: { type: string, format: date-time }
+        detail: { type: string }

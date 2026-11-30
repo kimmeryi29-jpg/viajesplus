@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sin permiso')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: topbar('')}"></header>
+<main class="page">
+    <div class="empty">
+        <h2>Tu rol no tiene acceso a esta página</h2>
+        <p>Si necesitas hacer esta operación, pídele a quien administra ViajesPlus que revise tu rol.</p>
+        <a class="btn btn--ghost" th:href="@{/}">Ir a mi inicio</a>
+    </div>
+</main>
+</body>
+</html>

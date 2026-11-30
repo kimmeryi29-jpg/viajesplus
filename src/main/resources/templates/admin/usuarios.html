@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Usuarios')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: topbar('usuarios')}"></header>
+<main class="page">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <div class="page-head">
+        <div>
+            <h1>Usuarios y roles</h1>
+            <p>Crea cuentas para la agencia, cambia roles y desactiva a quien ya no deba ingresar. Un usuario desactivado no puede iniciar sesión.</p>
+        </div>
+        <a class="btn" href="#nuevo">Nuevo usuario</a>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Usuario</th><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="u : ${users}" th:classappend="${!u.active} ? 'muted'">
+                <td class="code" th:text="${u.username}">cliente</td>
+                <td th:text="${u.fullName}">Laura</td>
+                <td class="small" th:text="${u.email}"></td>
+                <td th:text="${u.role.label()}">Cliente</td>
+                <td><span th:class="${u.active} ? 'status status--CONFIRMADA' : 'status status--CANCELADA'" th:text="${u.active} ? 'Activo' : 'Inactivo'"></span></td>
+                <td><a th:href="@{/admin/usuarios/{id}(id=${u.id})}">Editar</a></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <section class="section" id="nuevo">
+        <h2>Nuevo usuario</h2>
+        <form class="panel" style="margin-top:16px" th:action="@{/admin/usuarios}" method="post">
+            <div class="grid-2">
+                <div class="field" th:classappend="${errorField == 'username'} ? 'field--error'">
+                    <label for="usuario">Usuario</label>
+                    <input id="usuario" name="usuario" type="text" required th:value="${draft != null} ? ${draft[0]} : ''">
+                </div>
+                <div class="field" th:classappend="${errorField == 'fullName'} ? 'field--error'">
+                    <label for="nombre">Nombre completo</label>
+                    <input id="nombre" name="nombre" type="text" required th:value="${draft != null} ? ${draft[1]} : ''">
+                </div>
+                <div class="field" th:classappend="${errorField == 'email'} ? 'field--error'">
+                    <label for="correo">Correo</label>
+                    <input id="correo" name="correo" type="email" required th:value="${draft != null} ? ${draft[2]} : ''">
+                </div>
+                <div class="field" th:classappend="${errorField == 'role'} ? 'field--error'">
+                    <label for="rol">Rol</label>
+                    <select id="rol" name="rol" required>
+                        <option value="">Elige el rol</option>
+                        <option th:each="r : ${roles}" th:value="${r.name()}" th:text="${r.label()}"
+                                th:selected="${draft != null and draft[3] == r.name()}"></option>
+                    </select>
+                </div>
+                <div class="field" th:classappend="${errorField == 'password'} ? 'field--error'">
+                    <label for="clave">Contraseña inicial</label>
+                    <input id="clave" name="clave" type="password" minlength="8" autocomplete="new-password" required>
+                    <p class="field__hint">Al menos 8 caracteres. Compártela por un canal seguro.</p>
+                </div>
+            </div>
+            <button class="btn" type="submit">Crear usuario</button>
+        </form>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

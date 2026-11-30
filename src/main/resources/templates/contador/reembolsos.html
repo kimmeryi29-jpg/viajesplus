@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Reembolsos')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: topbar('reembolsos')}"></header>
+<main class="page">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <div class="page-head">
+        <div>
+            <h1>Reembolsos por cancelación</h1>
+            <p>Cada cancelación guarda el porcentaje, el monto y la fecha. El porcentaje sale de la política: 100 % con 15 días o más, 50 % entre 7 y 14, nada con menos de 7.</p>
+        </div>
+    </div>
+    <div class="table-wrap" th:unless="${#lists.isEmpty(cancelled)}">
+        <table>
+            <thead>
+            <tr><th>Reserva</th><th>Cliente</th><th>Paquete y salida</th><th>Cancelada</th><th class="num">Total</th><th class="num">%</th><th class="num">Reembolso</th><th>Estado</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="r : ${cancelled}">
+                <td class="code" th:text="${r.code}">VP-1</td>
+                <td th:text="${r.customer.fullName}">Laura</td>
+                <td><span th:text="${r.departure.tourPackage.name}"></span><br>
+                    <span class="muted small" th:text="${@fmt.date(r.departure.departureDate)}"></span></td>
+                <td th:text="${@fmt.stamp(r.cancelledAt)}"></td>
+                <td class="num" th:text="${@fmt.money(r.totalAmount)}"></td>
+                <td class="num" th:text="${@fmt.percent(r.refundPercent)}"></td>
+                <td class="num" th:text="${@fmt.money(r.refundAmount)}"></td>
+                <td>
+                    <form th:if="${r.refundStatus != null and r.refundStatus.name() == 'PENDIENTE'}" method="post"
+                          th:action="@{/contador/reembolsos/{c}/pagado(c=${r.code})}">
+                        <button class="btn btn--ghost btn--small" type="submit">Marcar pagado</button>
+                    </form>
+                    <span th:if="${r.refundStatus != null and r.refundStatus.name() == 'PAGADO'}" class="status status--CONFIRMADA"
+                          th:text="'Pagado ' + ${@fmt.stamp(r.refundPaidAt)}">Pagado</span>
+                    <span th:if="${r.refundStatus == null or r.refundStatus.name() == 'NO_APLICA'}" class="muted small">No aplica</span>
+                </td>
+            </tr>
+            </tbody>
+            <tfoot>
+            <tr><td colspan="6">Total de reembolsos</td><td class="num" th:text="${@fmt.money(total)}"></td><td></td></tr>
+            <tr><td colspan="6">Pendiente por pagar</td><td class="num" th:text="${@fmt.money(pending)}"></td><td></td></tr>
+            </tfoot>
+        </table>
+    </div>
+    <div class="empty" th:if="${#lists.isEmpty(cancelled)}">
+        <h2>No hay cancelaciones</h2>
+        <p>Cuando un cliente cancele, verás aquí lo que hay que reembolsarle.</p>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

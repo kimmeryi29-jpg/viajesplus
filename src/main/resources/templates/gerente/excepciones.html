@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Excepciones')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: topbar('excepciones')}"></header>
+<main class="page">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <div class="page-head">
+        <div>
+            <h1>Excepciones de antelación</h1>
+            <p>La regla pide 5 días o más para confirmar. Para un caso especial puedes autorizar la excepción con su motivo; el agente sigue revisando cupo y hotel, y todo queda auditado.</p>
+        </div>
+    </div>
+
+    <div class="inbox">
+        <article class="slot" th:each="r : ${candidates}" th:with="d=${r.departure}">
+            <div class="date-tile">
+                <b th:text="${@fmt.day(d.departureDate)}">2</b>
+                <span th:text="${@fmt.month(d.departureDate)}">dic</span>
+            </div>
+            <div>
+                <div class="slot__head">
+                    <span class="slot__code" th:text="${r.code}">VP-1</span>
+                    <span th:text="${d.tourPackage.iata} + ', ' + ${d.tourPackage.name}"></span>
+                </div>
+                <p class="slot__who" th:text="${r.customer.fullName} + ', ' + ${r.travelers} + ' viajeros. Sale ' + ${@fmt.relative(d.departureDate)} + '.'"></p>
+                <form class="reject" style="display:grid;gap:10px;max-width:560px" th:action="@{/gerente/excepciones/{c}(c=${r.code})}" method="post">
+                    <label th:for="'x-' + ${r.code}">Motivo de la excepción</label>
+                    <textarea th:id="'x-' + ${r.code}" name="motivo" rows="2" maxlength="500" required
+                              placeholder="Por ejemplo: el hotel confirmó por teléfono y el cliente viaja por una urgencia familiar."></textarea>
+                    <div><button class="btn" type="submit">Autorizar excepción</button></div>
+                </form>
+            </div>
+        </article>
+    </div>
+    <div class="empty" th:if="${#lists.isEmpty(candidates)}">
+        <h2>No hay reservas pendientes por debajo de la antelación</h2>
+        <p>Las reservas pendientes a menos de 5 días de su salida aparecerán aquí.</p>
+    </div>
+
+    <section class="section" th:unless="${#lists.isEmpty(authorized)}">
+        <h2>Autorizadas, esperando al agente</h2>
+        <div class="table-wrap" style="margin-top:16px">
+            <table>
+                <thead><tr><th>Reserva</th><th>Salida</th><th>Motivo</th><th>Autorizó</th></tr></thead>
+                <tbody>
+                <tr th:each="r : ${authorized}">
+                    <td class="code" th:text="${r.code}"></td>
+                    <td th:text="${@fmt.date(r.departure.departureDate)}"></td>
+                    <td class="small" th:text="${r.advanceWaivedReason}"></td>
+                    <td class="small" th:text="${r.advanceWaivedBy.username} + ', ' + ${@fmt.stamp(r.advanceWaivedAt)}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

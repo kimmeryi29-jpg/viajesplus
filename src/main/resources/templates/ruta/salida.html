@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${it.departure().tourPackage.name})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: topbar('ruta')}"></header>
+<main class="page" th:with="d=${it.departure()}">
+    <a class="back" th:if="${me.role.name() == 'GUIA' or me.role.name() == 'CONDUCTOR'}" th:href="@{/ruta}">Mis salidas</a>
+    <a class="back" th:if="${me.role.name() == 'COORDINADOR'}" th:href="@{/coordinador/salidas/{id}(id=${d.id})}">Organizar salida</a>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div class="route">
+        <span class="route__code">BOG</span>
+        <span class="route__line"><svg th:replace="~{fragments/layout :: plane}"></svg></span>
+        <span class="route__code" th:text="${d.tourPackage.iata}">CTG</span>
+    </div>
+    <h1 th:text="${d.tourPackage.name}">Cartagena colonial</h1>
+
+    <div class="facts" style="margin:24px 0 8px">
+        <div><div class="fact__label">Salida</div><div class="fact__value" th:text="${@fmt.date(d.departureDate)}"></div></div>
+        <div><div class="fact__label">Hora</div><div class="fact__value" th:text="${@fmt.time(d.departureTime)}"></div></div>
+        <div><div class="fact__label">Regreso</div><div class="fact__value" th:text="${@fmt.date(d.returnDate)}"></div></div>
+        <div><div class="fact__label">Viajeros confirmados</div><div class="fact__value" th:text="${it.travelerCount()}"></div></div>
+        <div><div class="fact__label">Guía</div><div class="fact__value" th:text="${d.guide != null} ? ${d.guide.fullName} : 'Sin asignar'"></div></div>
+        <div><div class="fact__label">Conductor</div><div class="fact__value" th:text="${d.driver != null} ? ${d.driver.fullName} : 'Sin asignar'"></div></div>
+    </div>
+    <p class="muted" th:text="'Punto de encuentro: ' + ${d.meetingPoint}"></p>
+
+    <div class="split section">
+        <section>
+            <h2 style="margin-bottom:16px">Itinerario</h2>
+            <ol class="itinerary">
+                <li th:each="day : ${d.tourPackage.itineraryDays}" th:text="${day}"></li>
+            </ol>
+
+            <h2 class="section" style="margin-bottom:16px">Grupo</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Reserva</th><th>Titular</th><th class="num">Viajeros</th><th>Hotel</th></tr></thead>
+                    <tbody>
+                    <tr th:each="r : ${it.travelers()}">
+                        <td class="code" th:text="${r.code}"></td>
+                        <td th:text="${r.customer.fullName}"></td>
+                        <td class="num" th:text="${r.travelers}"></td>
+                        <td th:text="${r.hotel != null} ? ${r.hotel.name} : 'Por asignar'"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="muted" style="margin-top:12px" th:if="${#lists.isEmpty(it.travelers())}">Aún no hay reservas confirmadas en esta salida.</p>
+        </section>
+
+        <aside>
+            <div class="panel" th:if="${me.role.name() == 'GUIA'}">
+                <h2>Reportar una novedad</h2>
+                <form th:action="@{/ruta/{id}/novedades(id=${d.id})}" method="post">
+                    <div class="field" th:classappend="${errorField == 'message'} ? 'field--error'">
+                        <label for="mensaje">Qué pasó</label>
+                        <textarea id="mensaje" name="mensaje" rows="4" maxlength="1000" placeholder="Por ejemplo: el vuelo de regreso se retrasó dos horas."></textarea>
+                    </div>
+                    <button class="btn" type="submit">Enviar a coordinación</button>
+                </form>
+            </div>
+            <h3 style="margin:24px 0 12px">Novedades</h3>
+            <ul class="notes">
+                <li th:each="n : ${it.incidents()}">
+                    <div><strong th:text="${n.author.fullName}"></strong><p th:text="${n.message}"></p></div>
+                    <time th:text="${@fmt.stamp(n.createdAt)}"></time>
+                </li>
+                <li th:if="${#lists.isEmpty(it.incidents())}"><div><p>Sin novedades registradas.</p></div></li>
+            </ul>
+        </aside>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${u.fullName})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: topbar('usuarios')}"></header>
+<main class="page page--narrow">
+    <a class="back" th:href="@{/admin/usuarios}">Usuarios</a>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <div class="page-head">
+        <div>
+            <h1 th:text="${u.fullName}">Laura</h1>
+            <p th:text="'Usuario ' + ${u.username} + (${u.active} ? ', activo.' : ', desactivado: no puede iniciar sesión.')"></p>
+        </div>
+    </div>
+
+    <form class="panel" th:action="@{/admin/usuarios/{id}(id=${u.id})}" method="post">
+        <h2>Datos y rol</h2>
+        <div class="field" th:classappend="${errorField == 'fullName'} ? 'field--error'">
+            <label for="nombre">Nombre completo</label>
+            <input id="nombre" name="nombre" type="text" required th:value="${u.fullName}">
+        </div>
+        <div class="field" th:classappend="${errorField == 'email'} ? 'field--error'">
+            <label for="correo">Correo</label>
+            <input id="correo" name="correo" type="email" required th:value="${u.email}">
+        </div>
+        <div class="field" th:classappend="${errorField == 'role'} ? 'field--error'">
+            <label for="rol">Rol</label>
+            <select id="rol" name="rol">
+                <option th:each="r : ${roles}" th:value="${r.name()}" th:text="${r.label()}" th:selected="${u.role == r}"></option>
+            </select>
+        </div>
+        <button class="btn" type="submit">Guardar cambios</button>
+    </form>
+
+    <div class="grid-2 section">
+        <form class="panel" th:action="@{/admin/usuarios/{id}/clave(id=${u.id})}" method="post">
+            <h2>Contraseña</h2>
+            <div class="field" th:classappend="${errorField == 'password'} ? 'field--error'">
+                <label for="clave">Nueva contraseña</label>
+                <input id="clave" name="clave" type="password" minlength="8" autocomplete="new-password" required>
+            </div>
+            <button class="btn btn--ghost" type="submit">Cambiar contraseña</button>
+        </form>
+        <form class="panel" th:action="@{/admin/usuarios/{id}/estado(id=${u.id})}" method="post">
+            <h2>Acceso</h2>
+            <p class="muted" style="margin-bottom:16px" th:text="${u.active} ? 'Al desactivarlo ya no podrá iniciar sesión. Sus reservas y registros se conservan.' : 'Al activarlo podrá volver a iniciar sesión.'"></p>
+            <input type="hidden" name="activo" th:value="${!u.active}">
+            <button th:class="${u.active} ? 'btn btn--danger-solid' : 'btn'" type="submit"
+                    th:text="${u.active} ? 'Desactivar usuario' : 'Activar usuario'">Desactivar</button>
+        </form>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

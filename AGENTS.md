@@ -1,15 +1,22 @@
-# AGENTS.md · Instrucciones para agentes de IA (ViajesPlus)
+# Instrucciones para agentes de IA y para el equipo
 
-Versión 1.0 · Puerta 0, 26 de octubre de 2026 (D02) · Redacta: Kevin Santiago Rincón Jaimes (Dev Infra)
+## Antes de escribir código
+1. Lee `constitution.md`, `specs/001-viajesplus/spec.md` y la tarea en `specs/001-viajesplus/tasks.md`.
+2. Escribe primero la prueba del criterio de aceptación (debe fallar) y cita el AC en `@DisplayName`.
+3. Implementa lo mínimo para que pase; no agregues alcance que no esté en la spec.
 
-1. Lee primero `constitution.md` y la sección de `specs/001-viajesplus/spec.md` que cita la tarea.
-2. Trabaja solo en la tarea indicada (T###). No agregues funcionalidades ni dependencias nuevas; si hacen falta, propón un ADR en `docs/adr/`.
-3. Las pruebas existen antes del código: no las modifiques para que pasen.
-4. No uses datos personales reales ni escribas secretos en el repositorio. Los usuarios de prueba son ficticios.
-5. Respeta la estructura de paquetes de `plan.md`: `api`, `application`, `domain`, `infrastructure` y `web`.
-6. Al terminar, resume qué archivos tocaste y qué criterio (AC-###.#) cubre cada cambio. Ese resumen va en la bitácora (`docs/ia/bitacora.md`).
+## Convenciones
+- Reglas puras en `domain.rules`; casos de uso en `application`; nada de lógica de negocio en controladores.
+- Una violación de regla se lanza como `BusinessRuleException` con su `ErrorCode`; la API responde 422 con `code`.
+- Cambios de esquema solo con una nueva migración Flyway `V{n}__descripcion.sql`; nunca edites una migración aplicada.
+- Textos de interfaz en español, en tono directo y en minúscula de oración.
+- No escribas datos personales en logs.
 
 ## Comandos
+```bash
+mvn verify                 # compila y ejecuta todas las pruebas
+mvn spring-boot:run        # arranca en http://localhost:8080 con datos de demostración
+```
 
-- Compilar y probar: `mvn verify` (las pruebas de integración levantan PostgreSQL 16 con Testcontainers).
-- Base local para ejecutar: `docker compose up -d` y luego `mvn spring-boot:run`.
+## Revisión
+Toda salida de IA la revisa otra persona (diff completo y pruebas). Actualiza `docs/traceability.md` en el mismo cambio.

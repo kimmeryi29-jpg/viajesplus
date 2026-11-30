@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Pase de abordar de una reserva. showCustomer: muestra el nombre del cliente (vistas de la agencia). -->
+<article th:fragment="pass(r, showCustomer, actions)"
+         th:with="d=${r.departure}, p=${r.departure.tourPackage}"
+         th:id="${r.code}"
+         th:class="'pass pass--' + ${r.status.name()} + (${highlight == r.code} ? ' is-new' : '')">
+    <div class="pass__main">
+        <p class="pass__title"><span th:text="${p.name}">Cartagena colonial</span><span th:if="${showCustomer}" th:text="', para ' + ${r.customer.fullName}"></span></p>
+        <div class="route" th:attr="aria-label='De Bogotá a ' + ${p.destination}">
+            <span class="route__code" >BOG</span>
+            <span class="route__line"><svg th:replace="~{fragments/layout :: plane}"></svg></span>
+            <span class="route__code" th:text="${p.iata}">CTG</span>
+        </div>
+        <div class="facts">
+            <div><div class="fact__label">Salida</div><div class="fact__value" th:text="${@fmt.date(d.departureDate)}">mié 2 dic</div></div>
+            <div><div class="fact__label">Hora</div><div class="fact__value" th:text="${@fmt.time(d.departureTime)}">06:00</div></div>
+            <div><div class="fact__label">Regreso</div><div class="fact__value" th:text="${@fmt.date(d.returnDate)}">sáb 5 dic</div></div>
+            <div><div class="fact__label">Hotel</div><div class="fact__value" th:text="${r.hotel != null} ? ${r.hotel.name} : 'Por asignar'">Por asignar</div></div>
+        </div>
+        <p class="pass__note" th:if="${r.status.name() == 'RECHAZADA'}">
+            <strong>Motivo del rechazo:</strong> <span th:text="${r.rejectionReason}"></span>
+        </p>
+        <p class="pass__note" th:if="${r.status.name() == 'CANCELADA'}">
+            Cancelada el <span th:text="${@fmt.stamp(r.cancelledAt)}"></span>.
+            Reembolso: <strong th:text="${@fmt.percent(r.refundPercent)} + ', ' + ${@fmt.money(r.refundAmount)}"></strong>
+            <span th:if="${r.refundStatus != null and r.refundStatus.name() != 'NO_APLICA'}"
+                  th:text="'(' + ${r.refundStatus.label().toLowerCase()} + ')'"></span>
+        </p>
+        <p class="pass__note" th:if="${r.status.name() == 'PENDIENTE'}">
+            Un agente revisa cupo, disponibilidad de hotel y antelación. Te avisamos cuando decida.
+        </p>
+        <p class="pass__note" th:if="${r.status.name() == 'CONFIRMADA'}">
+            Punto de encuentro: <span th:text="${d.meetingPoint}"></span>
+        </p>
+        <div class="pass__actions" th:if="${actions}">
+            <a class="btn btn--ghost" th:href="@{/reservas/{c}(c=${r.code})}">Ver detalle</a>
+            <a class="btn btn--danger" th:if="${r.status.name() == 'PENDIENTE' or r.status.name() == 'CONFIRMADA'}"
+               th:href="@{/reservas/{c}/cancelar(c=${r.code})}">Cancelar reserva</a>
+        </div>
+    </div>
+    <div class="pass__stub">
+        <div>
+            <div class="fact__label">Reserva</div>
+            <div class="stub__code" th:text="${r.code}">VP-7K2M9Q</div>
+        </div>
+        <div><span th:replace="~{fragments/layout :: status(${r.status})}"></span></div>
+        <div>
+            <div class="fact__label">Viajeros</div>
+            <div class="fact__value" th:text="${r.travelers}">3</div>
+        </div>
+        <div class="stub__total">
+            <span class="fact__label" th:if="${r.hasDiscount()}" th:text="'Con ' + ${@fmt.percent(r.discountPercent)} + ' de descuento'"></span>
+            <span th:text="${@fmt.money(r.totalAmount)}">$3.600.000</span>
+        </div>
+    </div>
+</article>
+</body>
+</html>

@@ -1,33 +1,82 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/base :: head('Paquetes')}"></head>
+<head th:replace="~{fragments/layout :: head('Paquetes turísticos desde Bogotá')}"></head>
 <body>
-<nav th:replace="~{fragments/base :: nav}"></nav>
-<header class="portada py-5">
-    <div class="container">
-        <h1 class="display-6">Elige tu próximo viaje por Colombia</h1>
-        <p class="lead mb-0">Cotiza al instante y solicita tu reserva. Un agente la revisa y te responde por correo.</p>
-    </div>
-</header>
-<main class="container py-4">
-    <p th:if="${param.salida}" class="alert alert-info">Cerraste sesión.</p>
-    <div class="row g-4">
-        <div class="col-md-6 col-lg-4" th:each="item : ${items}">
-            <article class="tarjeta p-4 d-flex flex-column">
-                <span class="destino" th:text="${item.key.destination}">Destino</span>
-                <h2 class="mt-1" th:text="${item.key.name}">Paquete</h2>
-                <p class="small text-secondary flex-grow-1" th:text="${item.key.description}">Descripción</p>
-                <p class="small mb-2"><span th:text="${item.key.days}">5</span> días ·
-                    <span th:text="${#lists.size(item.value)}">2</span> salidas programadas</p>
-                <div class="d-flex justify-content-between align-items-end">
-                    <div><span class="small text-secondary">Por persona</span><br>
-                        <span class="precio" th:text="${@fmt.pesos(item.key.pricePerPerson)}">$1.200.000</span></div>
-                    <a class="btn btn-mar" th:href="@{/paquetes/{id}(id=${item.key.id})}">Cotizar</a>
+<header th:replace="~{fragments/layout :: topbar('inicio')}"></header>
+<main>
+    <section class="hero">
+        <div class="hero__inner">
+            <div class="hero__copy">
+                <div class="flash" role="status" th:if="${param.salida}">Cerraste tu sesión.</div>
+                <h1 class="hero__title">Colombia, con salida desde Bogotá.</h1>
+                <p class="hero__lead">Paquetes de 3 a 5 días con vuelo o bus, hotel y guía. Cotiza para tu grupo sin crear cuenta; cuando elijas la fecha, un agente confirma tu reserva y te avisa.</p>
+                <div class="hero__actions">
+                    <a class="btn" href="#paquetes">Ver paquetes</a>
+                    <a class="btn btn--ghost" th:if="${me == null}" th:href="@{/registro}">Crear cuenta</a>
+                    <a class="btn btn--ghost" th:if="${me != null}" th:href="@{/panel}">Ir a mi panel</a>
                 </div>
-            </article>
+            </div>
+
+            <section class="departures" aria-labelledby="tablero">
+                <div class="departures__head">
+                    <h2 id="tablero">Próximas salidas</h2>
+                    <span th:text="'Bogotá, ' + ${@fmt.fullDate(catalog.today())}">Bogotá</span>
+                </div>
+                <table class="departures__table">
+                    <thead><tr><th>Fecha</th><th>Hora</th><th>Destino</th><th class="num">Plazas</th></tr></thead>
+                    <tbody>
+                    <tr th:each="d : ${board}">
+                        <td th:text="${@fmt.date(d.departureDate)}">vie 4 dic</td>
+                        <td class="departures__time" th:text="${@fmt.time(d.departureTime)}">06:00</td>
+                        <td><a th:href="@{/paquetes/{id}(id=${d.tourPackage.id})}"><b th:text="${d.tourPackage.iata}">CTG</b> <span th:text="${d.tourPackage.destination}">Cartagena</span></a></td>
+                        <td class="num" th:text="${d.seatsAvailable}">12</td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(board)}"><td colspan="4">No hay salidas programadas por ahora.</td></tr>
+                    </tbody>
+                </table>
+            </section>
         </div>
+    </section>
+
+    <div class="page">
+        <section id="paquetes">
+            <div class="page-head">
+                <div>
+                    <h2 class="h-section">Paquetes</h2>
+                    <p>Precio por persona. El total de tu grupo es la tarifa por el número de viajeros.</p>
+                </div>
+            </div>
+            <div class="board">
+                <a class="board__row" th:each="p : ${packages}" th:href="@{/paquetes/{id}(id=${p.id})}"
+                   th:with="next=${catalog.upcomingDepartures(p.id)}">
+                    <span class="board__iata" th:text="${p.iata}">CTG</span>
+                    <span>
+                        <span class="board__name" th:text="${p.name}">Cartagena colonial</span>
+                        <span class="board__desc" th:text="${p.description}">Descripción</span>
+                    </span>
+                    <span class="board__meta">
+                        <span th:text="${p.durationDays} + ' días, ' + ${p.nights} + ' noches'">4 días</span><br>
+                        <span th:text="${#lists.isEmpty(next)} ? 'Sin salidas programadas' : 'Próxima salida: ' + ${@fmt.date(next[0].departureDate)}">Próxima salida</span>
+                    </span>
+                    <span class="board__price">
+                        <span class="board__meta">por persona</span>
+                        <strong th:text="${@fmt.money(p.pricePerPerson)}">$1.200.000</strong>
+                        <span class="board__go">Ver fechas</span>
+                    </span>
+                </a>
+            </div>
+        </section>
+
+        <section class="section steps" aria-labelledby="como">
+            <h2 id="como" class="h-section">Cómo reservar</h2>
+            <ol>
+                <li><h3>Cotiza</h3><p>Elige un paquete e indica cuántos viajan. Ves el total al instante, sin crear cuenta.</p></li>
+                <li><h3>Solicita la fecha</h3><p>Ingresa o crea tu cuenta y elige la salida. Tu reserva queda pendiente y aparta las plazas.</p></li>
+                <li><h3>Recibe la confirmación</h3><p>Un agente revisa cupo, hotel y antelación. Te avisamos en tu cuenta y por correo.</p></li>
+            </ol>
+        </section>
     </div>
 </main>
-<footer th:replace="~{fragments/base :: pie}"></footer>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${p.name})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: topbar('catalogo')}"></header>
+<main class="page">
+    <a class="back" th:href="@{/admin/catalogo}">Catálogo</a>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <div class="page-head">
+        <div>
+            <h1 th:text="${p.name}">Cartagena</h1>
+            <p th:text="${p.code} + '. Los cambios de tarifa aplican a las cotizaciones nuevas; las reservas ya hechas conservan su precio.'"></p>
+        </div>
+        <a class="btn btn--ghost" th:href="@{/paquetes/{id}(id=${p.id})}">Ver como cliente</a>
+    </div>
+
+    <form class="panel" th:action="@{/admin/catalogo/{id}(id=${p.id})}" method="post">
+        <div class="grid-3">
+            <div class="field" th:classappend="${errorField == 'name'} ? 'field--error'"><label for="nombre">Nombre</label><input id="nombre" name="nombre" type="text" required th:value="${p.name}"></div>
+            <div class="field" th:classappend="${errorField == 'destination'} ? 'field--error'"><label for="destino">Destino</label><input id="destino" name="destino" type="text" required th:value="${p.destination}"></div>
+            <div class="field" th:classappend="${errorField == 'region'} ? 'field--error'"><label for="region">Región</label><input id="region" name="region" type="text" required th:value="${p.region}"></div>
+        </div>
+        <div class="grid-3">
+            <div class="field" th:classappend="${errorField == 'iata'} ? 'field--error'"><label for="iata">Código de destino</label><input id="iata" name="iata" type="text" maxlength="3" required th:value="${p.iata}"></div>
+            <div class="field" th:classappend="${errorField == 'pricePerPerson'} ? 'field--error'"><label for="tarifa">Tarifa por persona (COP)</label><input id="tarifa" name="tarifa" type="number" min="1" step="1000" required th:value="${p.pricePerPerson.longValue()}"></div>
+            <div class="field" th:classappend="${errorField == 'durationDays'} ? 'field--error'"><label for="dias">Días</label><input id="dias" name="dias" type="number" min="1" max="30" required th:value="${p.durationDays}"></div>
+        </div>
+        <div class="field" th:classappend="${errorField == 'description'} ? 'field--error'"><label for="descripcion">Descripción</label><textarea id="descripcion" name="descripcion" rows="2" maxlength="1000" required th:text="${p.description}"></textarea></div>
+        <div class="field" th:classappend="${errorField == 'itinerary'} ? 'field--error'"><label for="itinerario">Itinerario, un día por línea</label><textarea id="itinerario" name="itinerario" rows="5" maxlength="4000" required th:text="${p.itinerary}"></textarea></div>
+        <button class="btn" type="submit">Guardar paquete</button>
+    </form>
+
+    <section class="section" id="salidas">
+        <h2>Salidas</h2>
+        <p class="muted" style="margin:6px 0 16px">Con reservas activas no se cambia la fecha ni la hora, y el cupo no baja de lo confirmado.</p>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Fecha</th><th>Hora</th><th>Punto de encuentro</th><th class="num">Cupo</th><th class="num">Reservadas</th><th></th></tr></thead>
+                <tbody>
+                <tr th:each="d : ${departures}">
+                    <td colspan="6" style="padding:0">
+                        <form class="row-form" th:action="@{/admin/salidas/{id}(id=${d.id})}" method="post">
+                            <input type="hidden" name="paquete" th:value="${p.id}">
+                            <input type="date" name="fecha" th:value="${d.departureDate}" aria-label="Fecha" th:readonly="${d.seatsHeld > 0}">
+                            <input type="time" name="hora" th:value="${@fmt.time(d.departureTime)}" aria-label="Hora" th:readonly="${d.seatsHeld > 0}">
+                            <input type="text" name="punto" th:value="${d.meetingPoint}" aria-label="Punto de encuentro">
+                            <input type="number" name="cupo" min="1" max="200" th:value="${d.capacity}" aria-label="Cupo" style="width:84px">
+                            <span class="num" th:text="${d.seatsHeld}">0</span>
+                            <button class="btn btn--ghost btn--small" type="submit">Guardar</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(departures)}"><td colspan="6" class="muted">Sin salidas programadas: el paquete se puede cotizar pero no reservar.</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <form class="panel" style="margin-top:16px" th:action="@{/admin/catalogo/{id}/salidas(id=${p.id})}" method="post">
+            <h3 style="margin-bottom:12px">Programar salida</h3>
+            <div class="grid-4">
+                <div class="field" th:classappend="${errorField == 'date'} ? 'field--error'"><label for="fecha">Fecha</label><input id="fecha" name="fecha" type="date" required></div>
+                <div class="field" th:classappend="${errorField == 'time'} ? 'field--error'"><label for="hora">Hora</label><input id="hora" name="hora" type="time" value="06:00" required></div>
+                <div class="field" th:classappend="${errorField == 'meetingPoint'} ? 'field--error'"><label for="punto">Punto de encuentro</label><input id="punto" name="punto" type="text" value="Aeropuerto El Dorado, muelle nacional, puerta 5" required></div>
+                <div class="field" th:classappend="${errorField == 'capacity'} ? 'field--error'"><label for="cupo">Cupo</label><input id="cupo" name="cupo" type="number" min="1" max="200" value="16" required></div>
+            </div>
+            <button class="btn" type="submit">Programar salida</button>
+        </form>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

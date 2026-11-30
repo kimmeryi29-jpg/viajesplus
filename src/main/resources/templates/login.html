@@ -1,37 +1,66 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/base :: head('Iniciar sesión')}"></head>
+<head th:replace="~{fragments/layout :: head('Ingresar')}"></head>
 <body>
-<nav th:replace="~{fragments/base :: nav}"></nav>
-<main class="container py-5">
-    <div class="row g-5">
-        <div class="col-md-5">
-            <h1 class="h3 fw-bold">Iniciar sesión</h1>
-            <p th:if="${param.error}" class="alert alert-danger">Usuario o contraseña incorrectos.</p>
-            <form method="post" th:action="@{/login}">
-                <label for="username" class="form-label">Correo</label>
-                <input id="username" name="username" type="email" class="form-control mb-3" required autofocus>
-                <label for="password" class="form-label">Contraseña</label>
-                <input id="password" name="password" type="password" class="form-control mb-3" required>
-                <button class="btn btn-mar w-100">Entrar</button>
-            </form>
-            <p class="small text-secondary mt-3">Proveedor de identidad simulado para pruebas (IMP-01).</p>
+<main class="login">
+    <div class="login__wrap">
+        <div class="login__brand">
+            <a class="wordmark" th:href="@{/}"><svg th:replace="~{fragments/layout :: mark}"></svg>viajesplus</a>
+            <a class="small" th:href="@{/}">Volver al inicio</a>
         </div>
-        <div class="col-md-7">
-            <h2 class="h5">Usuarios de prueba</h2>
-            <p class="small">Todos usan la contraseña <code th:text="${claveDemo}">clave</code>.</p>
-            <table class="table table-sm tabla">
-                <thead><tr><th>Rol</th><th>Correo</th></tr></thead>
+
+        <div class="flash" role="status" th:if="${ok}" th:text="${ok}">Cuenta creada.</div>
+        <div class="flash flash--error" role="alert" th:if="${param.error}">
+            <strong>Usuario o contraseña incorrectos.</strong> Revisa los datos e inténtalo de nuevo.
+        </div>
+
+        <article class="pass">
+            <div class="pass__main">
+                <h1>Ingresa a ViajesPlus</h1>
+                <p class="lead">Ingresa para reservar y seguir tus viajes. ¿No tienes cuenta? <a th:href="@{/registro}">Créala aquí</a>.</p>
+                <form th:action="@{/login}" method="post">
+                    <div class="field">
+                        <label for="username">Usuario</label>
+                        <input id="username" name="username" type="text" autocomplete="username" required autofocus th:value="${usuario}">
+                    </div>
+                    <div class="field">
+                        <label for="password">Contraseña</label>
+                        <input id="password" name="password" type="password" autocomplete="current-password" required>
+                    </div>
+                    <button class="btn" type="submit">Ingresar</button>
+                </form>
+            </div>
+            <div class="pass__stub">
+                <div>
+                    <div class="fact__label">Desde</div>
+                    <div class="route__code">BOG</div>
+                </div>
+                <div>
+                    <div class="fact__label">Destinos</div>
+                    <div class="fact__value">CTG ADZ SMR AXM LET MDE NVA</div>
+                </div>
+            </div>
+        </article>
+
+        <details class="demo">
+            <summary>Usuarios de demostración (contraseña <strong>viajes2026</strong>)</summary>
+            <table>
+                <thead><tr><th>Usuario</th><th>Rol</th><th>Qué puede hacer</th></tr></thead>
                 <tbody>
-                <tr th:each="u : ${usuarios}">
-                    <td th:text="${u.role.label()}">Rol</td>
-                    <td><code th:text="${u.username}">correo</code></td>
-                </tr>
+                <tr><td class="code">cliente</td><td>Cliente</td><td>Cotizar, solicitar, consultar y cancelar sus reservas</td></tr>
+                <tr><td class="code">asesor</td><td>Asesor de viajes</td><td>Cotizar y proponer descuentos</td></tr>
+                <tr><td class="code">agente</td><td>Agente de reservas</td><td>Confirmar o rechazar reservas; pedir excepciones</td></tr>
+                <tr><td class="code">proveedor</td><td>Proveedor de hoteles</td><td>Informar disponibilidad y tarifas</td></tr>
+                <tr><td class="code">coordinador</td><td>Coordinador de tours</td><td>Asignar hotel, guía y conductor</td></tr>
+                <tr><td class="code">guia</td><td>Guía turístico</td><td>Ver su salida y reportar novedades</td></tr>
+                <tr><td class="code">conductor</td><td>Conductor</td><td>Ver ruta y horario asignados</td></tr>
+                <tr><td class="code">contador</td><td>Contador</td><td>Pagos, facturas y reembolsos</td></tr>
+                <tr><td class="code">gerente</td><td>Gerente</td><td>Reporte, descuentos, excepciones y auditoría</td></tr>
+                <tr><td class="code">admin</td><td>Administrador</td><td>Usuarios, roles y catálogo de paquetes</td></tr>
                 </tbody>
             </table>
-        </div>
+        </details>
     </div>
 </main>
-<footer th:replace="~{fragments/base :: pie}"></footer>
 </body>
 </html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Crear cuenta')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: topbar('')}"></header>
+<main class="page page--narrow">
+    <div class="page-head">
+        <div>
+            <h1>Crea tu cuenta</h1>
+            <p>Con tu cuenta solicitas reservas, sigues su estado y recibes los avisos de la agencia.</p>
+        </div>
+    </div>
+    <div class="flash flash--error" role="alert" th:if="${error}"><strong th:text="${error}"></strong></div>
+    <form class="panel" th:action="@{/registro}" method="post">
+        <div class="field" th:classappend="${errorField == 'fullName'} ? 'field--error'">
+            <label for="nombre">Nombre completo</label>
+            <input id="nombre" name="nombre" type="text" autocomplete="name" required th:value="${nombre}">
+        </div>
+        <div class="field" th:classappend="${errorField == 'email'} ? 'field--error'">
+            <label for="correo">Correo</label>
+            <input id="correo" name="correo" type="email" autocomplete="email" required th:value="${correo}">
+        </div>
+        <div class="field" th:classappend="${errorField == 'username'} ? 'field--error'">
+            <label for="usuario">Usuario</label>
+            <input id="usuario" name="usuario" type="text" autocomplete="username" required th:value="${usuario}">
+            <p class="field__hint">De 3 a 30 letras minúsculas, números, punto o guion.</p>
+        </div>
+        <div class="grid-2">
+            <div class="field" th:classappend="${errorField == 'password'} ? 'field--error'">
+                <label for="clave">Contraseña</label>
+                <input id="clave" name="clave" type="password" autocomplete="new-password" minlength="8" required>
+                <p class="field__hint">Al menos 8 caracteres.</p>
+            </div>
+            <div class="field" th:classappend="${errorField == 'password'} ? 'field--error'">
+                <label for="clave2">Repite la contraseña</label>
+                <input id="clave2" name="clave2" type="password" autocomplete="new-password" minlength="8" required>
+            </div>
+        </div>
+        <button class="btn" type="submit">Crear cuenta</button>
+        <p class="field__hint" style="margin-top:12px">Tratamos tus datos según la Ley 1581 de 2012 solo para gestionar tus reservas.</p>
+    </form>
+    <p class="muted" style="margin-top:16px">¿Ya tienes cuenta? <a th:href="@{/login}">Ingresa</a></p>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

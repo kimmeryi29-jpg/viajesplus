@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${pkg.name})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: topbar('paquetes')}"></header>
+<main class="page">
+    <a class="back" th:href="@{/}">Inicio</a>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div class="split">
+        <section>
+            <div class="route" th:attr="aria-label='De Bogotá a ' + ${pkg.destination}">
+                <span class="route__code">BOG</span>
+                <span class="route__line"><svg th:replace="~{fragments/layout :: plane}"></svg></span>
+                <span class="route__code" th:text="${pkg.iata}">CTG</span>
+            </div>
+            <h1 th:text="${pkg.name}">Cartagena colonial</h1>
+            <p class="muted" style="margin-top:10px;max-width:60ch" th:text="${pkg.description}">Descripción</p>
+
+            <div class="section">
+                <h2 th:text="${pkg.durationDays} + ' días, ' + ${pkg.nights} + ' noches'">Itinerario</h2>
+                <ol class="itinerary">
+                    <li th:each="day : ${pkg.itineraryDays}" th:text="${day}">Llegada</li>
+                </ol>
+            </div>
+        </section>
+
+        <aside class="panel" id="reservar" th:with="isClient=${me != null and me.role.name() == 'CLIENTE'}">
+            <h2 th:text="${me != null and me.role.name() == 'ASESOR'} ? 'Cotizar para un cliente' : 'Cotiza y reserva'">Cotiza y reserva</h2>
+            <!-- GET lleva al ingreso si no hay sesión; el cliente envía la solicitud por POST con su token CSRF -->
+            <form method="get" th:action="@{/paquetes/{id}/reservar(id=${pkg.id})}" id="request-form"
+                  th:data-price="${pkg.pricePerPerson}">
+                <input th:if="${isClient}" type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <div class="field" th:classappend="${errorField == 'travelers'} ? 'field--error'">
+                    <label for="viajeros">Viajeros</label>
+                    <div class="stepper">
+                        <button type="button" data-step="-1" aria-label="Un viajero menos">−</button>
+                        <input id="viajeros" name="viajeros" type="number" min="1" th:max="${maxTravelers}" th:value="${travelers}" inputmode="numeric">
+                        <button type="button" data-step="1" aria-label="Un viajero más">+</button>
+                    </div>
+                    <p class="field__hint" th:text="'Hasta ' + ${maxTravelers} + ' viajeros por reserva.'">Hasta 20</p>
+                </div>
+
+                <div class="quote" aria-live="polite">
+                    <span class="muted" id="quote-label"
+                          th:text="${@fmt.money(pkg.pricePerPerson)} + ' × ' + ${travelers}">$1.200.000 × 3</span>
+                    <span class="quote__total" id="quote-total"
+                          th:text="${quote != null} ? ${@fmt.money(quote.total)} : '—'">$3.600.000</span>
+                </div>
+                <p class="flash flash--error" th:if="${quoteError}" th:text="${quoteError}"></p>
+
+                <fieldset class="dates" th:classappend="${errorField == 'departureDate'} ? 'field--error'">
+                    <legend class="dates__legend">Fecha de salida</legend>
+                    <label class="date-option" th:each="d : ${departures}"
+                           th:classappend="${d.seatsAvailable == 0} ? 'is-full'">
+                        <input th:if="${isClient}" type="radio" name="fecha" th:value="${d.departureDate}" th:disabled="${d.seatsAvailable == 0}">
+                        <span class="date-option__when" th:text="${@fmt.date(d.departureDate)}">mié 2 dic</span>
+                        <span class="muted small" th:text="${@fmt.relative(d.departureDate)}">en 14 días</span>
+                        <span class="date-option__seats" th:text="${d.seatsAvailable == 0} ? 'Sin cupo' : ${d.seatsAvailable} + ' plazas'">12 plazas</span>
+                    </label>
+                    <p class="muted small" th:if="${#lists.isEmpty(departures)}">Este paquete no tiene salidas programadas.</p>
+                </fieldset>
+
+                <th:block th:if="${isClient}">
+                    <button class="btn" type="submit" style="width:100%" formmethod="post"
+                            th:formaction="@{/paquetes/{id}/solicitar(id=${pkg.id})}">Solicitar reserva</button>
+                    <p class="field__hint" style="margin-top:10px">No se cobra nada al solicitar. Las salidas a menos de 5 días no se pueden confirmar.</p>
+                </th:block>
+                <th:block th:if="${me == null}">
+                    <button class="btn" type="submit" style="width:100%">Ingresar para reservar</button>
+                    <p class="field__hint" style="margin-top:10px">Te pedimos ingresar o <a th:href="@{/registro}">crear tu cuenta</a> para elegir la fecha. Volverás aquí con tu cotización.</p>
+                </th:block>
+                <p class="muted small" th:if="${me != null and !isClient}">
+                    La solicitud la hace el cliente desde su cuenta con la misma tarifa.
+                </p>
+            </form>
+        </aside>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

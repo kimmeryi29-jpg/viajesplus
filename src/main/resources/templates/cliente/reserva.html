@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${r.code})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: topbar('mis-reservas')}"></header>
+<main class="page">
+    <a class="back" th:if="${me.role.name() == 'CLIENTE'}" th:href="@{/mis-reservas}">Mis reservas</a>
+    <a class="back" th:if="${me.role.name() == 'GERENTE' or me.role.name() == 'ADMIN'}" th:href="@{/gerente/auditoria}">Auditoría</a>
+    <a class="back" th:if="${me.role.name() == 'CONTADOR' and r.status.name() == 'CONFIRMADA'}" th:href="@{/contador/reservas/{c}(c=${r.code})}">Cuenta de la reserva</a>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <article th:replace="~{fragments/pass :: pass(${r}, ${me.role.name() != 'CLIENTE'}, false)}"></article>
+
+    <div class="section">
+        <h2>Detalle</h2>
+        <div class="table-wrap">
+            <table>
+                <tbody>
+                <tr><td>Paquete</td><td th:text="${r.departure.tourPackage.name}"></td></tr>
+                <tr><td>Fecha de salida</td><td th:text="${@fmt.fullDate(r.departure.departureDate)} + ', ' + ${@fmt.time(r.departure.departureTime)}"></td></tr>
+                <tr><td>Punto de encuentro</td><td th:text="${r.departure.meetingPoint}"></td></tr>
+                <tr><td>Tarifa por persona</td><td class="num" style="text-align:left" th:text="${@fmt.money(r.unitPrice)}"></td></tr>
+                <tr th:if="${r.hasDiscount()}"><td>Subtotal</td><td class="num" style="text-align:left" th:text="${@fmt.money(r.grossAmount)}"></td></tr>
+                <tr th:if="${r.hasDiscount()}"><td>Descuento aprobado</td><td class="num" style="text-align:left" th:text="${@fmt.percent(r.discountPercent)} + ', −' + ${@fmt.money(r.discountAmount)}"></td></tr>
+                <tr><td>Total</td><td class="num" style="text-align:left" th:text="${@fmt.money(r.totalAmount)}"></td></tr>
+                <tr th:if="${account != null}"><td>Pagado</td><td class="num" style="text-align:left" th:text="${@fmt.money(account.paid())}"></td></tr>
+                <tr th:if="${account != null}"><td>Saldo</td><td class="num" style="text-align:left" th:text="${@fmt.money(account.balance())}"></td></tr>
+                <tr th:if="${account != null and account.invoice() != null}"><td>Factura</td>
+                    <td><a th:href="@{/facturas/{n}(n=${account.invoice().number})}" th:text="${account.invoice().number}">FV-00001</a></td></tr>
+                <tr th:if="${r.advanceWaived}"><td>Excepción de antelación</td><td th:text="${r.advanceWaivedReason}"></td></tr>
+                <tr th:if="${r.refundStatus != null}"><td>Reembolso</td>
+                    <td th:text="${r.refundStatus.label()} + (${r.refundPaidAt != null} ? ', ' + ${@fmt.stamp(r.refundPaidAt)} : '')"></td></tr>
+                <tr><td>Solicitada</td><td th:text="${@fmt.stamp(r.createdAt)}"></td></tr>
+                <tr th:if="${r.decidedAt != null}"><td>Decidida</td><td th:text="${@fmt.stamp(r.decidedAt)}"></td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p style="margin-top:16px" th:if="${me.role.name() == 'CLIENTE' and (r.status.name() == 'PENDIENTE' or r.status.name() == 'CONFIRMADA')}">
+            <a class="btn btn--ghost" th:href="@{/reservas/{c}/cancelar(c=${r.code})}">Cancelar esta reserva</a>
+        </p>
+    </div>
+
+    <div class="section" th:if="${trail != null}">
+        <h2>Historial auditado</h2>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Cuándo</th><th>Acción</th><th>Cambio de estado</th><th>Quién</th><th>Detalle</th></tr></thead>
+                <tbody>
+                <tr th:each="a : ${trail}">
+                    <td th:text="${@fmt.stamp(a.occurredAt)}"></td>
+                    <td class="code" th:text="${a.action}"></td>
+                    <td th:text="${a.fromStatus == a.toStatus} ? '' : (${a.fromStatus != null ? a.fromStatus : 'nueva'} + ' a ' + ${a.toStatus})"></td>
+                    <td th:text="${a.actorUsername} + ' (' + ${a.actorRole} + ')'"></td>
+                    <td class="muted" th:text="${a.detail}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

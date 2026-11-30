@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${d.tourPackage.name})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: topbar('salidas')}"></header>
+<main class="page">
+    <a class="back" th:href="@{/coordinador/salidas}">Próximas salidas</a>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <div class="page-head">
+        <div>
+            <h1 th:text="${d.tourPackage.name}">Cartagena colonial</h1>
+            <p th:text="'Sale el ' + ${@fmt.fullDate(d.departureDate)} + ' a las ' + ${@fmt.time(d.departureTime)} + ' desde ' + ${d.meetingPoint} + '.'"></p>
+        </div>
+        <a class="btn btn--ghost" th:href="@{/ruta/{id}(id=${d.id})}">Ver itinerario del grupo</a>
+    </div>
+
+    <section class="panel">
+        <h2>Equipo del tour</h2>
+        <form th:action="@{/coordinador/salidas/{id}/tour(id=${d.id})}" method="post" class="crew">
+            <div class="field" style="margin:0" th:classappend="${errorField == 'guideId'} ? 'field--error'">
+                <label for="guia">Guía turístico</label>
+                <select id="guia" name="guia">
+                    <option value="">Sin asignar</option>
+                    <option th:each="g : ${guides}" th:value="${g.id}" th:text="${g.fullName}"
+                            th:selected="${d.guide != null and d.guide.id == g.id}">Felipe</option>
+                </select>
+            </div>
+            <div class="field" style="margin:0" th:classappend="${errorField == 'driverId'} ? 'field--error'">
+                <label for="conductor">Conductor</label>
+                <select id="conductor" name="conductor">
+                    <option value="">Sin asignar</option>
+                    <option th:each="c : ${drivers}" th:value="${c.id}" th:text="${c.fullName}"
+                            th:selected="${d.driver != null and d.driver.id == c.id}">Jhon</option>
+                </select>
+            </div>
+            <button class="btn" type="submit">Guardar equipo</button>
+        </form>
+        <p class="field__hint" style="margin-top:10px">Al guardar, el guía y el conductor reciben un aviso con fecha, hora y punto de salida.</p>
+    </section>
+
+    <section class="section">
+        <h2>Reservas de la salida</h2>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Reserva</th><th>Cliente</th><th class="num">Viajeros</th><th>Estado</th><th>Hotel</th></tr></thead>
+                <tbody>
+                <tr th:each="r : ${reservations}">
+                    <td class="code"><a th:href="@{/reservas/{c}(c=${r.code})}" th:text="${r.code}">VP-1</a></td>
+                    <td th:text="${r.customer.fullName}">Laura</td>
+                    <td class="num" th:text="${r.travelers}">2</td>
+                    <td><span th:replace="~{fragments/layout :: status(${r.status})}"></span></td>
+                    <td>
+                        <form th:if="${r.status.name() == 'CONFIRMADA'}" class="inline-form" method="post"
+                              th:action="@{/coordinador/salidas/{id}/reservas/{c}/hotel(id=${d.id},c=${r.code})}">
+                            <label class="visually-hidden" th:for="'hotel-' + ${r.code}">Hotel</label>
+                            <select th:id="'hotel-' + ${r.code}" name="hotel">
+                                <option value="" th:selected="${r.hotel == null}">Elige un hotel</option>
+                                <option th:each="a : ${hotels}" th:value="${a.hotel.id}"
+                                        th:disabled="${!a.confirmed}"
+                                        th:selected="${r.hotel != null and r.hotel.id == a.hotel.id}"
+                                        th:text="${a.hotel.name} + (${a.confirmed} ? ', ' + ${a.guestsFree} + ' cupos, ' + ${@fmt.money(a.ratePerNight)} + ' la noche' : ', sin confirmar')">Hotel</option>
+                            </select>
+                            <button class="btn btn--ghost" type="submit">Asignar</button>
+                        </form>
+                        <span class="muted small" th:if="${r.status.name() == 'PENDIENTE'}">Se asigna cuando el agente confirme</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="muted" style="margin-top:12px" th:if="${#lists.isEmpty(reservations)}">Esta salida aún no tiene reservas.</p>
+    </section>
+
+    <section class="section">
+        <h2>Cupo</h2>
+        <form th:action="@{/coordinador/salidas/{id}/cupo(id=${d.id})}" method="post" class="inline-form">
+            <label class="visually-hidden" for="cupo">Cupo</label>
+            <input id="cupo" type="number" name="cupo" min="1" th:value="${d.capacity}" style="width:110px">
+            <button class="btn btn--ghost" type="submit">Ajustar cupo</button>
+        </form>
+        <p class="field__hint" th:text="${d.seatsConfirmed} + ' plazas confirmadas y ' + (${d.seatsHeld} - ${d.seatsConfirmed}) + ' apartadas por solicitudes pendientes. No puede quedar por debajo de las confirmadas.'"></p>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

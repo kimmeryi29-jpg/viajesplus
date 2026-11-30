@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Cancelar ' + ${r.code})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: topbar('mis-reservas')}"></header>
+<main class="page">
+    <a class="back" th:href="@{/mis-reservas}">Mis reservas</a>
+    <div class="page-head">
+        <div>
+            <h1 th:text="'Cancelar ' + ${r.code}">Cancelar</h1>
+            <p th:text="${r.departure.tourPackage.name} + ', salida el ' + ${@fmt.fullDate(r.departure.departureDate)} + '.'"></p>
+        </div>
+    </div>
+
+    <div class="split">
+        <section class="panel">
+            <h2 th:text="${refund.percent() > 0} ? 'Te reembolsaremos ' + ${refund.percent()} + ' %' : 'Esta cancelación no tiene reembolso'">Reembolso</h2>
+            <div class="quote">
+                <span class="muted" th:text="'Faltan ' + ${refund.daysBefore()} + ' días para la salida'">Faltan 10 días</span>
+                <span class="quote__total" th:text="${@fmt.money(refund.amount())}">$1.800.000</span>
+            </div>
+            <p class="muted" th:if="${r.status.name() == 'PENDIENTE'}">La reserva aún no está confirmada, así que no tiene pagos que reembolsar.</p>
+            <p class="muted" th:if="${r.status.name() == 'CONFIRMADA'}">El cupo se libera de inmediato. El contador recibe el monto y la fecha para hacer el pago.</p>
+            <form th:action="@{/reservas/{c}/cancelar(c=${r.code})}" method="post" style="margin-top:20px;display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn btn--danger-solid" type="submit">Cancelar la reserva</button>
+                <a class="btn btn--ghost" th:href="@{/mis-reservas}">Conservarla</a>
+            </form>
+        </section>
+        <aside>
+            <h3 style="margin-bottom:12px">Política de reembolso</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Cancelas</th><th class="num">Reembolso</th></tr></thead>
+                    <tbody>
+                    <tr><td>15 días o más antes</td><td class="num">100 %</td></tr>
+                    <tr><td>Entre 7 y 14 días antes</td><td class="num">50 %</td></tr>
+                    <tr><td>Menos de 7 días antes</td><td class="num">0 %</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="field__hint" style="margin-top:8px">Aplica a reservas confirmadas. El día de la salida ya no se puede cancelar.</p>
+        </aside>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

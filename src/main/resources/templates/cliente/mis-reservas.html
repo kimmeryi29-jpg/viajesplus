@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Mis reservas')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: topbar('mis-reservas')}"></header>
+<main class="page">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <div class="page-head">
+        <div>
+            <h1>Mis reservas</h1>
+            <p>El estado se actualiza cuando un agente decide. Puedes cancelar mientras la salida no haya llegado.</p>
+        </div>
+        <a class="btn btn--ghost" th:href="@{/paquetes}">Nueva solicitud</a>
+    </div>
+
+    <th:block th:each="r : ${reservations}">
+        <article th:replace="~{fragments/pass :: pass(${r}, false, true)}"></article>
+    </th:block>
+
+    <div class="empty" th:if="${#lists.isEmpty(reservations)}">
+        <h2>Aún no tienes reservas</h2>
+        <p>Elige un paquete, indica cuántos viajan y la fecha de salida.</p>
+        <a class="btn" th:href="@{/paquetes}">Ver paquetes</a>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

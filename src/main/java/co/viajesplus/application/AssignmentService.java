@@ -1,30 +1,18 @@
 package co.viajesplus.application;
 
-import co.viajesplus.domain.BusinessException;
-import co.viajesplus.domain.ReservationStatus;
-import co.viajesplus.domain.Role;
-import co.viajesplus.infrastructure.persistence.AppUser;
-import co.viajesplus.infrastructure.persistence.AppUserRepository;
-import co.viajesplus.infrastructure.persistence.Departure;
-import co.viajesplus.infrastructure.persistence.DepartureRepository;
-import co.viajesplus.infrastructure.persistence.Hotel;
-import co.viajesplus.infrastructure.persistence.HotelAvailability;
-import co.viajesplus.infrastructure.persistence.HotelAvailabilityRepository;
-import co.viajesplus.infrastructure.persistence.HotelRepository;
-import co.viajesplus.infrastructure.persistence.Reservation;
-import co.viajesplus.infrastructure.persistence.ReservationRepository;
-import org.springframework.context.ApplicationEventPublisher;
+import co.viajesplus.adapter.persistence.*;
+import co.viajesplus.domain.model.*;
+import co.viajesplus.domain.rules.BusinessRuleException;
+import co.viajesplus.domain.rules.ErrorCode;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 
-/**
- * T014 · Caso de uso AssignHotelAndTour. HU3: el coordinador asigna hotel, guía y conductor a una reserva CONFIRMADA.
- * Trazabilidad: REQ-VIA-009, REQ-VIA-011 · RN-05 (hotel con disponibilidad confirmada) · RN-06 (sin cruces el mismo día)
- * · AC-009.1 a AC-009.3. Avisa al guía y al conductor (HU-29 y HU-30, ADR-004).
- */
+/** T014 · Caso de uso AssignHotelAndTour (PBI-05, HU-24..30, REQ-VIA-009, RN-05, RN-06). */
 @Service
 public class AssignmentService {
 
@@ -34,89 +22,181 @@ public class AssignmentService {
     private final HotelAvailabilityRepository availability;
     private final AppUserRepository users;
     private final AuditService audit;
-    private final ApplicationEventPublisher events;
+    private final NotificationService notifications;
+    private final Clock clock;
 
-    public AssignmentService(ReservationRepository reservations, DepartureRepository departures, HotelRepository hotels,
-                             HotelAvailabilityRepository availability, AppUserRepository users, AuditService audit,
-                             ApplicationEventPublisher events) {
+    public AssignmentService(ReservationRepository reservations, DepartureRepository departures,
+                             HotelRepository hotels, HotelAvailabilityRepository availability,
+                             AppUserRepository users, AuditService audit, NotificationService notifications,
+                             Clock clock) {
         this.reservations = reservations;
         this.departures = departures;
         this.hotels = hotels;
         this.availability = availability;
         this.users = users;
         this.audit = audit;
-        this.events = events;
-    }
-
-    public record AssignCommand(Long hotelId, String guideUsername, String driverUsername) {
-    }
-
-    /** Hoteles del destino con disponibilidad confirmada para la salida de la reserva. */
-    @Transactional(readOnly = true)
-    public List<Hotel> availableHotels(Reservation r) {
-        return availability.findByDepartureId(r.getDepartureId()).stream()
-                .filter(HotelAvailability::isConfirmed)
-                .map(a -> hotels.findById(a.getHotelId()).orElseThrow())
-                .toList();
+        this.notifications = notifications;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
-    public List<AppUser> staff(Role role) {
-        return users.findByRoleOrderByFullNameAsc(role);
+    public List<Departure> upcomingDepartures() {
+        return departures.findByDepartureDateGreaterThanEqualOrderByDepartureDate(LocalDate.now(clock));
     }
 
-    private void requireRole(String username, Role role, String field) {
-        AppUser u = users.findByUsernameIgnoreCase(username == null ? "" : username)
-                .orElseThrow(() -> BusinessException.invalidField(field, "Elige un " + role.label().toLowerCase()));
-        if (u.getRole() != role) {
-            throw BusinessException.invalidField(field, "El usuario no es " + role.label().toLowerCase());
-        }
+    @Transactional(readOnly = true)
+    public Departure departure(Long id) {
+        return departures.findById(id).orElseThrow(() -> new NotFoundException("No existe la salida " + id + "."));
     }
 
+    @Transactional(readOnly = true)
+    public List<Reservation> activeReservations(Long departureId) {
+        return reservations.findByDepartureIdAndStatusInOrderByCreatedAt(departureId,
+                List.of(ReservationStatus.PENDIENTE, ReservationStatus.CONFIRMADA));
+    }
+
+    @Transactional(readOnly = true)
+    public List<HotelAvailability> hotelOptions(Long departureId) {
+        return availability.findByDepartureIdOrderByRatePerNight(departureId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AppUser> guides() {
+        return users.findByRoleAndActiveTrueOrderByFullName(Role.GUIA);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AppUser> drivers() {
+        return users.findByRoleAndActiveTrueOrderByFullName(Role.CONDUCTOR);
+    }
+
+    /** HU-24/25: solo reservas CONFIRMADA y solo hoteles con disponibilidad confirmada. */
     @Transactional
-    public Reservation assign(CurrentUser coordinator, Long reservationId, AssignCommand cmd) {
-        Reservation r = reservations.findById(reservationId)
-                .orElseThrow(() -> new NotFoundException("No existe la reserva " + reservationId));
+    public Reservation assignHotel(String code, Long hotelId, AppUser coordinator) {
+        Reservation r = reservations.findByCode(code)
+                .orElseThrow(() -> new NotFoundException("No existe la reserva " + code + "."));
         if (r.getStatus() != ReservationStatus.CONFIRMADA) {
-            throw new BusinessException("ESTADO_INVALIDO", "Solo se asigna a una reserva CONFIRMADA; esta está "
-                    + r.getStatus(), Map.of("status", r.getStatus().name()));
+            throw new BusinessRuleException(ErrorCode.ESTADO_INVALIDO,
+                    "Solo se asigna hotel a reservas confirmadas; " + code + " está " + r.getStatus().label().toLowerCase() + ".");
         }
-        if (cmd.hotelId() == null) {
-            throw BusinessException.invalidField("hotelId", "Elige un hotel");
+        if (hotelId == null) {
+            throw BusinessRuleException.invalidField("hotelId", "Elige un hotel.");
         }
-        requireRole(cmd.guideUsername(), Role.GUIA, "guideUsername");
-        requireRole(cmd.driverUsername(), Role.CONDUCTOR, "driverUsername");
-        Departure d = departures.findById(r.getDepartureId()).orElseThrow();
-        Hotel hotel = hotels.findById(cmd.hotelId())
-                .orElseThrow(() -> BusinessException.invalidField("hotelId", "No existe el hotel"));
-        boolean confirmed = availability.findByHotelIdAndDepartureId(hotel.getId(), d.getId())
-                .map(HotelAvailability::isConfirmed).orElse(false);
-        if (!confirmed) {
-            throw new BusinessException("HOTEL_SIN_DISPONIBILIDAD",
-                    "El proveedor no ha confirmado disponibilidad de " + hotel.getName() + " para esa salida",
-                    Map.of("hotelId", hotel.getName()));
+        Hotel hotel = hotels.findById(hotelId)
+                .orElseThrow(() -> BusinessRuleException.invalidField("hotelId", "El hotel no existe."));
+        Long departureId = r.getDeparture().getId();
+        HotelAvailability slot = availability.findByHotelIdAndDepartureId(hotelId, departureId)
+                .filter(HotelAvailability::isConfirmed)
+                .orElseThrow(() -> new BusinessRuleException(ErrorCode.HOTEL_NO_DISPONIBLE,
+                        hotel.getName() + " no ha confirmado disponibilidad para esta salida."));
+        if (r.getHotel() != null && r.getHotel().getId().equals(hotelId)) {
+            return r;
         }
-        if (reservations.countGuideConflicts(cmd.guideUsername(), d.getDepartureDate(), d.getId()) > 0) {
-            throw new BusinessException("CRUCE_GUIA", "El guía ya tiene otra salida ese día",
-                    Map.of("guideUsername", d.getDepartureDate().toString()));
+
+        Long reservationId = r.getId();
+        int travelers = r.getTravelers();
+        Hotel previous = r.getHotel();
+        if (previous != null) {
+            availability.releaseGuests(previous.getId(), departureId, travelers);
         }
-        if (reservations.countDriverConflicts(cmd.driverUsername(), d.getDepartureDate(), d.getId()) > 0) {
-            throw new BusinessException("CRUCE_CONDUCTOR", "El conductor ya tiene otra salida ese día",
-                    Map.of("driverUsername", d.getDepartureDate().toString()));
+        if (availability.assignGuests(slot.getId(), travelers) == 0) {
+            throw new BusinessRuleException(ErrorCode.HOTEL_NO_DISPONIBLE,
+                    hotel.getName() + " tiene " + slot.getGuestsFree() + " cupos libres y la reserva necesita " + travelers + ".");
         }
-        r.assign(hotel.getId(), cmd.guideUsername().toLowerCase(), cmd.driverUsername().toLowerCase());
-        reservations.save(r);
-        audit.recordStatusChange(r.getCode(), "ASIGNAR", r.getStatus().name(), r.getStatus().name(),
-                coordinator.username(), "Hotel " + hotel.getName() + ", guía y conductor asignados");
-        String fecha = d.getDepartureDate().toString();
-        events.publishEvent(new NotificationRequested(r.getGuideUsername(), "Nueva salida asignada: " + fecha,
-                "Te asignaron el grupo de la reserva " + r.getCode() + " (" + r.getTravelers() + " viajeros), hotel "
-                        + hotel.getName() + ".", r.getCode()));
-        events.publishEvent(new NotificationRequested(r.getDriverUsername(), "Nuevo traslado asignado: " + fecha,
-                "Recoge al grupo de la reserva " + r.getCode() + " el " + fecha + " a las 7:00 a. m. en el punto de "
-                        + "encuentro de la agencia, con destino a " + hotel.getName() + ".", r.getCode()));
-        events.publishEvent(new NotificationRequested(r.getClientUsername(), "Hotel y tour de tu reserva " + r.getCode(),
-                "Tu alojamiento será " + hotel.getName() + ". El guía y el transporte ya están asignados.", r.getCode()));
-        return r;
+
+        Reservation fresh = reservations.findById(reservationId).orElseThrow();
+        fresh.assignHotel(hotel);
+        reservations.saveAndFlush(fresh);
+        audit.reservationChanged(fresh, "ASIGNAR_HOTEL", ReservationStatus.CONFIRMADA, ReservationStatus.CONFIRMADA,
+                coordinator, "hotel " + hotel.getName());
+        notifications.enqueue(fresh.getCustomer(), "Tu hotel para " + fresh.getCode(),
+                "Te hospedarás en " + hotel.getName() + " (" + hotel.getAddress() + ").");
+        notifications.enqueue(hotel.getProvider(), "Nueva reserva en " + hotel.getName(),
+                travelers + " huéspedes de la reserva " + fresh.getCode() + ", llegada el "
+                        + Formats.longDate(fresh.getDeparture().getDepartureDate()) + ".");
+        return fresh;
+    }
+
+    /** HU-26..30: guía y conductor de la salida, sin cruces el mismo día, con aviso a cada uno. */
+    @Transactional
+    public Departure assignCrew(Long departureId, Long guideId, Long driverId, AppUser coordinator) {
+        Departure d = departure(departureId);
+        if (guideId == null && driverId == null) {
+            throw BusinessRuleException.invalidField("guideId", "Elige un guía, un conductor o ambos.");
+        }
+        AppUser newGuide = null;
+        AppUser newDriver = null;
+
+        if (guideId != null) {
+            newGuide = userWithRole(guideId, Role.GUIA, "guideId");
+            if (departures.existsByGuideAndDepartureDateAndIdNot(newGuide, d.getDepartureDate(), d.getId())) {
+                throw new BusinessRuleException(ErrorCode.CRUCE_GUIA,
+                        newGuide.getFullName() + " ya tiene otra salida el " + d.getDepartureDate() + ".",
+                        List.of(new BusinessRuleException.FieldViolation("guideId", "Ya tiene otra salida ese día.")));
+            }
+        }
+        if (driverId != null) {
+            newDriver = userWithRole(driverId, Role.CONDUCTOR, "driverId");
+            if (departures.existsByDriverAndDepartureDateAndIdNot(newDriver, d.getDepartureDate(), d.getId())) {
+                throw new BusinessRuleException(ErrorCode.CRUCE_CONDUCTOR,
+                        newDriver.getFullName() + " ya tiene otra salida el " + d.getDepartureDate() + ".",
+                        List.of(new BusinessRuleException.FieldViolation("driverId", "Ya tiene otra salida ese día.")));
+            }
+        }
+
+        boolean guideChanged = newGuide != null && (d.getGuide() == null || !d.getGuide().getId().equals(newGuide.getId()));
+        boolean driverChanged = newDriver != null && (d.getDriver() == null || !d.getDriver().getId().equals(newDriver.getId()));
+        if (newGuide != null) d.assignGuide(newGuide);
+        if (newDriver != null) d.assignDriver(newDriver);
+
+        try {
+            departures.saveAndFlush(d);
+        } catch (DataIntegrityViolationException e) {
+            // Dos coordinadores asignando a la vez: la restricción única de V1 decide (RN-06)
+            throw new BusinessRuleException(newGuide != null ? ErrorCode.CRUCE_GUIA : ErrorCode.CRUCE_CONDUCTOR,
+                    "Otra asignación del mismo día se guardó primero. Revisa la agenda y vuelve a intentarlo.");
+        }
+
+        String route = d.getTourPackage().getName() + " · " + Formats.longDate(d.getDepartureDate())
+                + " a las " + d.getDepartureTime() + " · punto de salida: " + d.getMeetingPoint();
+        audit.entityChanged("SALIDA", d.getId(), "ASIGNAR_TOUR", coordinator,
+                (d.getGuide() != null ? "guía " + d.getGuide().getUsername() : "sin guía") + " · "
+                        + (d.getDriver() != null ? "conductor " + d.getDriver().getUsername() : "sin conductor"));
+        if (guideChanged) {
+            notifications.enqueue(newGuide, "Te asignamos una salida", route
+                    + ". Revisa el itinerario y el grupo en ViajesPlus.");
+        }
+        if (driverChanged) {
+            notifications.enqueue(newDriver, "Ruta y horario asignados", route + ".");
+        }
+        return d;
+    }
+
+    /** Ajuste de cupo (p. ej. cambio de bus). No puede quedar por debajo de lo ya confirmado. */
+    @Transactional
+    public Departure changeCapacity(Long departureId, Integer capacity, AppUser coordinator) {
+        Departure d = departure(departureId);
+        if (capacity == null || capacity < 1) {
+            throw BusinessRuleException.invalidField("capacity", "El cupo debe ser de al menos 1 plaza.");
+        }
+        if (capacity < d.getSeatsConfirmed()) {
+            throw BusinessRuleException.invalidField("capacity",
+                    "Ya hay " + d.getSeatsConfirmed() + " plazas confirmadas; el cupo no puede ser menor.");
+        }
+        int before = d.getCapacity();
+        d.changeCapacity(capacity);
+        departures.saveAndFlush(d);
+        audit.entityChanged("SALIDA", d.getId(), "AJUSTAR_CUPO", coordinator, "cupo " + before + " → " + capacity);
+        return d;
+    }
+
+    private AppUser userWithRole(Long id, Role role, String field) {
+        AppUser user = users.findById(id)
+                .orElseThrow(() -> BusinessRuleException.invalidField(field, "El usuario no existe."));
+        if (user.getRole() != role || !user.isActive()) {
+            throw new BusinessRuleException(ErrorCode.ROL_INVALIDO, user.getFullName() + " no es " + role.label().toLowerCase() + ".",
+                    List.of(new BusinessRuleException.FieldViolation(field, "No tiene el rol " + role.label() + ".")));
+        }
+        return user;
     }
 }

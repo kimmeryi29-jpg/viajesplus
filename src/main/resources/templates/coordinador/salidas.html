@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Salidas')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: topbar('salidas')}"></header>
+<main class="page">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <div class="page-head">
+        <div>
+            <h1>Próximas salidas</h1>
+            <p>Abre una salida para asignar hotel a las reservas confirmadas y el guía y el conductor del tour. Un guía o un conductor no puede tener dos salidas el mismo día.</p>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr><th>Fecha</th><th>Destino</th><th>Ocupación</th><th>Guía</th><th>Conductor</th><th></th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="d : ${departures}">
+                <td class="code"><span th:text="${@fmt.date(d.departureDate)}">mié 2 dic</span><br>
+                    <span class="muted small" th:text="${@fmt.time(d.departureTime)}">06:00</span></td>
+                <td><strong th:text="${d.tourPackage.iata}">CTG</strong> <span th:text="${d.tourPackage.name}">Cartagena</span></td>
+                <td>
+                    <span class="small" th:text="${d.seatsConfirmed} + ' confirmadas, ' + (${d.seatsHeld} - ${d.seatsConfirmed}) + ' pendientes, de ' + ${d.capacity}">3 de 20</span>
+                    <div class="capacity-bar" aria-hidden="true">
+                        <i class="c" th:style="'width:' + ${d.seatsConfirmed * 100 / d.capacity} + '%'"></i>
+                        <i class="p" th:style="'width:' + ${(d.seatsHeld - d.seatsConfirmed) * 100 / d.capacity} + '%'"></i>
+                    </div>
+                </td>
+                <td th:text="${d.guide != null} ? ${d.guide.fullName} : 'Sin asignar'" th:classappend="${d.guide == null} ? 'muted'"></td>
+                <td th:text="${d.driver != null} ? ${d.driver.fullName} : 'Sin asignar'" th:classappend="${d.driver == null} ? 'muted'"></td>
+                <td><a th:href="@{/coordinador/salidas/{id}(id=${d.id})}">Organizar</a></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

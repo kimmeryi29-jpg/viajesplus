@@ -1,22 +1,13 @@
-# Constitución de ViajesPlus
+# Constitución de ViajesPlus (Puerta 0)
 
-Versión 1.0 · Aprobada en la Puerta 0 el 26 de octubre de 2026 (tarjeta D02)
-Redacta: Meryi Yimet Bueno Mantilla (Dev Spec) · Ratifica: Kevin Santiago Rincón Jaimes (Product Owner)
+Principios no negociables. Cambiarlos exige acuerdo del equipo y aprobación de la PO.
 
-Estos principios no se negocian durante el proyecto. Si una tarea o una sugerencia de la IA choca con alguno, gana el principio y se discute en un ADR.
-
-| # | Principio | Qué evita |
-|---|---|---|
-| 1 | Ninguna funcionalidad sin criterios de aceptación aprobados en spec.md | Código sin forma de verificarse |
-| 2 | Las pruebas se escriben antes del código y no se cambian para que pasen | Pruebas que se adaptan al código en lugar de a la spec |
-| 3 | Simplicidad: monolito modular; ninguna dependencia nueva sin un ADR | Arquitecturas y librerías que nadie pidió |
-| 4 | Seguridad por defecto y mínimo privilegio: cada ruta declara qué rol la usa | Endpoints abiertos y secretos en el repositorio |
-| 5 | Todo cambio de estado de una reserva se audita con usuario, fecha-hora UTC y motivo | Pérdida de trazabilidad de negocio |
-| 6 | Los datos personales se tratan según la Ley 1581 de 2012: nunca en logs ni en pruebas | Incumplimiento legal y fugas de datos |
-| 7 | Todo cambio que llega a main referencia una tarea (T###) o una tarjeta (D##) | Cambios que no se pueden rastrear a un requisito |
-
-## Cómo se usa
-
-- Cada puerta SDD revisa el documento contra esta lista.
-- El revisor del diff marca en el pull request qué principio verificó.
-- Cambiar un principio exige un ADR aprobado por la PO.
+1. **La especificación manda.** No se implementa nada sin requisito y criterio de aceptación en `spec.md`.
+2. **Pruebas primero.** Las pruebas de una tarea se escriben desde sus criterios y deben fallar antes de implementar.
+3. **Java 21 y Spring Boot 3** con paquetes hexagonales (ADR-001). Las reglas de negocio no dependen de frameworks.
+4. **Seguridad por rol en cada endpoint.** Ningún endpoint queda sin autorización explícita; el dueño de los datos se verifica en el caso de uso.
+5. **Todo cambio de estado se audita** en la misma transacción: quién, cuándo, qué cambió.
+6. **La base de datos protege las invariantes** (cupo, cruces de agenda): el código no es la única defensa.
+7. **CI en verde** antes de integrar. Nadie aprueba su propio cambio, y quien dirige a la IA no revisa su propio diff.
+8. **Ley 1581 de 2012.** Ningún log contiene nombre, correo ni documento de un cliente.
+9. **Los cambios de alcance entran como delta** (ADDED / MODIFIED / REMOVED) con su ADR y regresión completa.

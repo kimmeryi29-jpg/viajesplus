@@ -1,6 +1,6 @@
-# Base de datos local para Spring Tools: docker compose up -d
+# Entorno de pruebas: PostgreSQL + ViajesPlus
 services:
-  postgres:
+  db:
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: viajesplus
@@ -8,3 +8,26 @@ services:
       POSTGRES_PASSWORD: viajesplus
     ports:
       - "5432:5432"
+    volumes:
+      - viajesplus-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U viajesplus"]
+      interval: 5s
+      retries: 10
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      DB_URL: jdbc:postgresql://db:5432/viajesplus
+      DB_USER: viajesplus
+      DB_PASSWORD: viajesplus
+      DEMO_DATA: "true"
+    ports:
+      - "8080:8080"
+
+volumes:
+  viajesplus-data:

@@ -1,56 +1,57 @@
 spring:
   application:
     name: viajesplus
-  datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/viajesplus}
-    username: ${SPRING_DATASOURCE_USERNAME:viajesplus}
-    password: ${SPRING_DATASOURCE_PASSWORD:viajesplus}
-    hikari:
-      maximum-pool-size: 3
-      connection-timeout: 20000
+  profiles:
+    default: dev
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: validate
+      ddl-auto: none   # Flyway es dueño del esquema (ADR-002)
+    properties:
+      hibernate.jdbc.time_zone: America/Bogota
   flyway:
     enabled: true
-  jackson:
-    time-zone: America/Bogota
+    locations: classpath:db/migration
   thymeleaf:
-    cache: true
+    cache: false
+  mvc:
+    problemdetails:
+      enabled: true
 
 server:
-  # Puerto 8080 en local, en Docker y en Render (render.yaml fija PORT=8080).
-  port: 8080
-  tomcat:
-    threads:
-      max: 30
+  port: ${PORT:8080}
+  # Detrás del proxy HTTPS de Render: respeta X-Forwarded-Proto en redirecciones
   forward-headers-strategy: framework
   error:
     include-message: always
+
+viajesplus:
+  zone: America/Bogota
+  demo-data: true
+  # Política de la agencia (spec v1.1). Cambiarlas exige un delta de la spec.
+  rules:
+    min-advance-days: 5            # RN-04
+    max-travelers: 20              # REQ-VIA-003
+  notifications:
+    dispatch-interval-ms: 2000     # NFR-VIA-003: entrega < 60 s
+    max-attempts: 5
+  security:
+    oidc:
+      enabled: false               # true con el perfil oidc (cierra IMP-01)
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
 
 management:
   endpoints:
     web:
       exposure:
-        include: health
-  endpoint:
-    health:
-      probes:
-        enabled: true
-
-springdoc:
-  paths-to-match: /api/**
-  swagger-ui:
-    path: /swagger-ui.html
-    tags-sorter: alpha
+        include: health,info
 
 logging:
-  level:
-    root: INFO
-
-viajesplus:
-  demo-password: ${VIAJESPLUS_DEMO_PASSWORD:Viajes2026}
-  oidc:
-    issuer-uri: ${VIAJESPLUS_OIDC_ISSUER_URI:}
-    token-minutes: 480
+  pattern:
+    # Ley 1581: los logs nunca incluyen nombre, correo ni documento del cliente.
+    console: "%d{HH:mm:ss.SSS} %-5level [%thread] %logger{30} - %msg%n"

@@ -1,3 +1,4 @@
+# T001 · HU-10: cada cambio compila, pasa las pruebas y se empaqueta
 name: CI
 
 on:
@@ -15,11 +16,31 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-      - name: Compilar y probar (JUnit 5 + Testcontainers con PostgreSQL 16)
+      - name: Compilar y probar (incluye Testcontainers con PostgreSQL)
         run: mvn -B verify
-      - name: Publicar resultados de pruebas
+      - name: Publicar reportes de pruebas
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: resultados-pruebas
-          path: target/surefire-reports/
+          name: reportes-pruebas
+          path: |
+            target/surefire-reports/
+            target/failsafe-reports/
+      - name: Publicar el jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: viajesplus-jar
+          path: target/viajesplus-*.jar
+
+  sast:
+    # D15 · NFR-VIA-004: análisis estático sin hallazgos críticos ni altos
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: java-kotlin
+          build-mode: none
+      - uses: github/codeql-action/analyze@v3

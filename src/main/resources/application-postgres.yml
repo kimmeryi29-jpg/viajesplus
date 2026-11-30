@@ -1,0 +1,12 @@
+spring:
+  datasource:
+    # DB_URL completo, o por partes (así lo entrega Render: DB_HOST, DB_PORT, DB_NAME)
+    url: ${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:viajesplus}}
+    username: ${DB_USER:viajesplus}
+    password: ${DB_PASSWORD:viajesplus}
+    hikari:
+      maximum-pool-size: 5
+  thymeleaf:
+    cache: true
+viajesplus:
+  demo-data: ${DEMO_DATA:true}

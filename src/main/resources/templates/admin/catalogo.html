@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Catálogo')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: topbar('catalogo')}"></header>
+<main class="page">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <div class="page-head">
+        <div>
+            <h1>Catálogo de paquetes</h1>
+            <p>Destinos, tarifas, cupos y fechas de salida. Un paquete nuevo queda disponible para cotizar en cuanto lo guardas.</p>
+        </div>
+        <a class="btn" href="#nuevo">Nuevo paquete</a>
+    </div>
+    <div class="board">
+        <a class="board__row" th:each="p : ${packages}" th:href="@{/admin/catalogo/{id}(id=${p.id})}" th:with="ds=${admin.departuresOf(p.id)}">
+            <span class="board__iata" th:text="${p.iata}">CTG</span>
+            <span>
+                <span class="board__name" th:text="${p.name}">Cartagena</span>
+                <span class="board__desc" th:text="${p.code} + ', ' + ${p.destination} + ', ' + ${p.region}"></span>
+            </span>
+            <span class="board__meta" th:text="${#lists.size(ds)} + (${#lists.size(ds)} == 1 ? ' salida programada' : ' salidas programadas')">5 salidas</span>
+            <span class="board__price">
+                <span class="board__meta">por persona</span>
+                <strong th:text="${@fmt.money(p.pricePerPerson)}">$1.200.000</strong>
+                <span class="board__go">Editar</span>
+            </span>
+        </a>
+    </div>
+
+    <section class="section" id="nuevo">
+        <h2>Nuevo paquete</h2>
+        <form class="panel" style="margin-top:16px" th:action="@{/admin/catalogo}" method="post">
+            <div class="grid-3">
+                <div class="field" th:classappend="${errorField == 'code'} ? 'field--error'">
+                    <label for="codigo">Código</label>
+                    <input id="codigo" name="codigo" type="text" placeholder="CTG-02" required th:value="${draft != null} ? ${draft[0]} : ''">
+                </div>
+                <div class="field" th:classappend="${errorField == 'iata'} ? 'field--error'">
+                    <label for="iata">Código de destino</label>
+                    <input id="iata" name="iata" type="text" maxlength="3" placeholder="CTG" required th:value="${draft != null} ? ${draft[3]} : ''">
+                </div>
+                <div class="field" th:classappend="${errorField == 'durationDays'} ? 'field--error'">
+                    <label for="dias">Días</label>
+                    <input id="dias" name="dias" type="number" min="1" max="30" required th:value="${draft != null} ? ${draft[7]} : ''">
+                </div>
+            </div>
+            <div class="grid-3">
+                <div class="field" th:classappend="${errorField == 'name'} ? 'field--error'">
+                    <label for="nombre">Nombre</label>
+                    <input id="nombre" name="nombre" type="text" required th:value="${draft != null} ? ${draft[1]} : ''">
+                </div>
+                <div class="field" th:classappend="${errorField == 'destination'} ? 'field--error'">
+                    <label for="destino">Destino</label>
+                    <input id="destino" name="destino" type="text" required th:value="${draft != null} ? ${draft[2]} : ''">
+                </div>
+                <div class="field" th:classappend="${errorField == 'region'} ? 'field--error'">
+                    <label for="region">Región</label>
+                    <input id="region" name="region" type="text" placeholder="Caribe" required th:value="${draft != null} ? ${draft[4]} : ''">
+                </div>
+            </div>
+            <div class="field" th:classappend="${errorField == 'pricePerPerson'} ? 'field--error'">
+                <label for="tarifa">Tarifa por persona (COP)</label>
+                <input id="tarifa" name="tarifa" type="number" min="1" step="1000" required style="max-width:240px" th:value="${draft != null} ? ${draft[6]} : ''">
+            </div>
+            <div class="field" th:classappend="${errorField == 'description'} ? 'field--error'">
+                <label for="descripcion">Descripción</label>
+                <textarea id="descripcion" name="descripcion" rows="2" maxlength="1000" required th:text="${draft != null} ? ${draft[5]} : ''"></textarea>
+            </div>
+            <div class="field" th:classappend="${errorField == 'itinerary'} ? 'field--error'">
+                <label for="itinerario">Itinerario</label>
+                <textarea id="itinerario" name="itinerario" rows="4" maxlength="4000" required placeholder="Un día por línea" th:text="${draft != null} ? ${draft[8]} : ''"></textarea>
+            </div>
+            <button class="btn" type="submit">Crear paquete</button>
+        </form>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

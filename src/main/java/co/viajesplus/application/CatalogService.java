@@ -1,11 +1,11 @@
 package co.viajesplus.application;
 
-import co.viajesplus.domain.Quote;
-import co.viajesplus.domain.QuoteCalculator;
-import co.viajesplus.infrastructure.persistence.Departure;
-import co.viajesplus.infrastructure.persistence.DepartureRepository;
-import co.viajesplus.infrastructure.persistence.TravelPackage;
-import co.viajesplus.infrastructure.persistence.TravelPackageRepository;
+import co.viajesplus.adapter.persistence.DepartureRepository;
+import co.viajesplus.adapter.persistence.TourPackageRepository;
+import co.viajesplus.domain.model.Departure;
+import co.viajesplus.domain.model.TourPackage;
+import co.viajesplus.domain.rules.Quote;
+import co.viajesplus.domain.rules.QuoteCalculator;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,40 +13,51 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 
-/** Catálogo de paquetes y cotización (REQ-VIA-001, REQ-VIA-002). */
+/** Catálogo y cotización (HU-11, HU-12, REQ-VIA-002). */
 @Service
 @Transactional(readOnly = true)
 public class CatalogService {
 
-    private final TravelPackageRepository packages;
+    private final TourPackageRepository packages;
     private final DepartureRepository departures;
+    private final QuoteCalculator quoteCalculator;
     private final Clock clock;
 
-    public CatalogService(TravelPackageRepository packages, DepartureRepository departures, Clock clock) {
+    public CatalogService(TourPackageRepository packages, DepartureRepository departures,
+                          QuoteCalculator quoteCalculator, Clock clock) {
         this.packages = packages;
         this.departures = departures;
+        this.quoteCalculator = quoteCalculator;
         this.clock = clock;
     }
 
-    public List<TravelPackage> activePackages() {
-        return packages.findByActiveTrueOrderByNameAsc();
+    public List<TourPackage> packages() {
+        return packages.findAllByOrderByPricePerPersonAsc();
     }
 
-    public TravelPackage getPackage(Long id) {
-        return packages.findById(id).filter(TravelPackage::isActive)
-                .orElseThrow(() -> new NotFoundException("No existe el paquete " + id));
+    public TourPackage tourPackage(Long id) {
+        return packages.findById(id).orElseThrow(() -> new NotFoundException("No existe el paquete " + id + "."));
     }
 
-    /** Salidas futuras del paquete, de la más próxima a la más lejana. */
     public List<Departure> upcomingDepartures(Long packageId) {
-        LocalDate today = LocalDate.now(clock);
-        return departures.findByPackageIdOrderByDepartureDateAsc(packageId).stream()
-                .filter(d -> d.getDepartureDate().isAfter(today))
-                .toList();
+        return departures.findByTourPackageIdAndDepartureDateGreaterThanOrderByDepartureDate(packageId, today());
     }
 
-    /** REQ-VIA-001: el cliente y el asesor ven la tarifa por persona y el total con la misma regla RN-01. */
-    public Quote quote(Long packageId, int travelers) {
-        return QuoteCalculator.calculate(getPackage(packageId).getPricePerPerson(), travelers);
+    /** Tablero de la página de inicio: próximas salidas con cupo, de la más cercana a la más lejana. */
+    public List<Departure> nextDepartures(int limit) {
+        return departures.findByDepartureDateGreaterThanEqualOrderByDepartureDate(today().plusDays(1)).stream()
+                .filter(d -> d.getSeatsAvailable() > 0).limit(limit).toList();
+    }
+
+    public Quote quote(Long packageId, Integer travelers) {
+        return quoteCalculator.quote(tourPackage(packageId).getPricePerPerson(), travelers);
+    }
+
+    public int maxTravelers() {
+        return quoteCalculator.maxTravelers();
+    }
+
+    public LocalDate today() {
+        return LocalDate.now(clock);
     }
 }

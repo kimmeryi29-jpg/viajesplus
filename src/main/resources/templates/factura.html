@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Factura ' + ${inv.number})}"></head>
+<body>
+<div class="no-print"><header th:replace="~{fragments/layout :: topbar('facturas')}"></header></div>
+<main class="page page--narrow">
+    <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <a class="back" style="margin:0" th:href="@{/reservas/{c}(c=${inv.reservation.code})}">Ver reserva</a>
+        <button class="btn btn--ghost" type="button" onclick="window.print()">Imprimir</button>
+    </div>
+    <article class="invoice">
+        <header class="invoice__head">
+            <div>
+                <span class="wordmark"><svg th:replace="~{fragments/layout :: mark}"></svg>viajesplus</span>
+                <p class="small muted">Agencia de viajes, Bogotá (Colombia)</p>
+            </div>
+            <div class="invoice__number">
+                <span class="fact__label">Factura de venta</span>
+                <b th:text="${inv.number}">FV-00001</b>
+                <span class="small" th:text="${@fmt.stamp(inv.issuedAt)}"></span>
+            </div>
+        </header>
+        <div class="facts" style="margin:24px 0">
+            <div><div class="fact__label">Cliente</div><div class="fact__value" th:text="${inv.customerName}"></div></div>
+            <div><div class="fact__label">Correo</div><div th:text="${inv.customerEmail}"></div></div>
+            <div><div class="fact__label">Reserva</div><div class="fact__value" th:text="${inv.reservation.code}"></div></div>
+        </div>
+        <table>
+            <thead><tr><th>Concepto</th><th class="num">Valor</th></tr></thead>
+            <tbody>
+            <tr><td th:text="${inv.description}"></td><td class="num" th:text="${@fmt.money(inv.grossAmount)}"></td></tr>
+            <tr th:if="${inv.discountAmount.signum() > 0}"><td>Descuento aprobado</td><td class="num" th:text="'−' + ${@fmt.money(inv.discountAmount)}"></td></tr>
+            </tbody>
+            <tfoot><tr><td>Total</td><td class="num" th:text="${@fmt.money(inv.totalAmount)}"></td></tr></tfoot>
+        </table>
+        <h3 style="margin:24px 0 8px">Pagos recibidos</h3>
+        <table>
+            <tbody>
+            <tr th:each="p : ${payments}">
+                <td th:text="${@fmt.fullDate(p.paidOn)} + ', ' + ${p.method.label()}"></td>
+                <td class="num" th:text="${@fmt.money(p.amount)}"></td>
+            </tr>
+            </tbody>
+        </table>
+        <p class="small muted" style="margin-top:24px">Documento generado por ViajesPlus. Emitida por <span th:text="${inv.issuedBy.fullName}"></span>.</p>
+    </article>
+</main>
+</body>
+</html>

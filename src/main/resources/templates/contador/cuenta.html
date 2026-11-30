@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Cuenta ' + ${a.reservation().code})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: topbar('pagos')}"></header>
+<main class="page" th:with="r=${a.reservation()}">
+    <a class="back" th:href="@{/contador/pagos}">Cartera</a>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <div class="page-head">
+        <div>
+            <h1 th:text="${r.code}">VP-1</h1>
+            <p th:text="${r.customer.fullName} + ', ' + ${r.departure.tourPackage.name} + ', salida el ' + ${@fmt.fullDate(r.departure.departureDate)} + '.'"></p>
+        </div>
+        <a class="btn btn--ghost" th:href="@{/reservas/{c}(c=${r.code})}">Ver reserva</a>
+    </div>
+
+    <div class="tally tally--3">
+        <div><b th:text="${@fmt.money(r.totalAmount)}"></b><span th:text="${r.hasDiscount()} ? 'total con descuento' : 'total'">total</span></div>
+        <div><b th:text="${@fmt.money(a.paid())}"></b><span>pagado</span></div>
+        <div><b th:text="${@fmt.money(a.balance())}"></b><span>saldo</span></div>
+    </div>
+
+    <div class="split">
+        <section>
+            <h2 style="margin-bottom:16px">Pagos</h2>
+            <div class="table-wrap" th:unless="${#lists.isEmpty(a.payments())}">
+                <table>
+                    <thead><tr><th>Fecha</th><th>Medio</th><th>Referencia</th><th class="num">Valor</th><th>Registró</th></tr></thead>
+                    <tbody>
+                    <tr th:each="p : ${a.payments()}">
+                        <td th:text="${@fmt.date(p.paidOn)}"></td>
+                        <td th:text="${p.method.label()}"></td>
+                        <td class="muted" th:text="${p.reference} ?: '—'"></td>
+                        <td class="num" th:text="${@fmt.money(p.amount)}"></td>
+                        <td class="small" th:text="${p.recordedBy.username}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="muted" th:if="${#lists.isEmpty(a.payments())}">Aún no hay pagos registrados.</p>
+
+            <div class="section">
+                <h2 style="margin-bottom:8px">Factura</h2>
+                <p th:if="${a.invoice() != null}">
+                    Emitida: <a th:href="@{/facturas/{n}(n=${a.invoice().number})}" th:text="${a.invoice().number}"></a>,
+                    <span th:text="${@fmt.stamp(a.invoice().issuedAt)}"></span>.
+                </p>
+                <form th:if="${a.invoice() == null}" th:action="@{/contador/reservas/{c}/factura(c=${r.code})}" method="post">
+                    <p class="muted" style="margin-bottom:12px" th:text="${a.fullyPaid()} ? 'La reserva está pagada. Al emitir la factura se la enviamos al cliente.' : 'La factura se emite cuando la reserva esté pagada.'"></p>
+                    <button class="btn" type="submit" th:disabled="${!a.fullyPaid()}">Emitir factura</button>
+                </form>
+            </div>
+        </section>
+
+        <aside class="panel" th:if="${!a.fullyPaid()}">
+            <h2>Registrar pago</h2>
+            <form th:action="@{/contador/reservas/{c}/pagos(c=${r.code})}" method="post">
+                <div class="field" th:classappend="${errorField == 'amount'} ? 'field--error'">
+                    <label for="valor">Valor</label>
+                    <input id="valor" name="valor" type="number" min="1" step="1" th:max="${a.balance().longValue()}" th:value="${a.balance().longValue()}" required>
+                    <p class="field__hint" th:text="'Saldo: ' + ${@fmt.money(a.balance())}"></p>
+                </div>
+                <div class="field" th:classappend="${errorField == 'method'} ? 'field--error'">
+                    <label for="medio">Medio de pago</label>
+                    <select id="medio" name="medio" required>
+                        <option value="">Elige el medio</option>
+                        <option th:each="m : ${methods}" th:value="${m.name()}" th:text="${m.label()}"></option>
+                    </select>
+                </div>
+                <div class="field" th:classappend="${errorField == 'paidOn'} ? 'field--error'">
+                    <label for="fecha">Fecha del pago</label>
+                    <input id="fecha" name="fecha" type="date" th:value="${today}" th:max="${today}" required>
+                </div>
+                <div class="field">
+                    <label for="referencia">Referencia (opcional)</label>
+                    <input id="referencia" name="referencia" type="text" maxlength="80" placeholder="Número de transacción o recibo">
+                </div>
+                <button class="btn" type="submit">Registrar pago</button>
+            </form>
+        </aside>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

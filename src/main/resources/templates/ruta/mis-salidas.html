@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Mis salidas')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: topbar('ruta')}"></header>
+<main class="page">
+    <div class="page-head">
+        <div>
+            <h1>Mis salidas</h1>
+            <p th:text="${me.role.name() == 'GUIA'} ? 'Las salidas en las que guías al grupo. Abre una para ver el itinerario, los viajeros y su hotel.' : 'Las salidas en las que conduces. Abre una para ver horario, punto de encuentro y paradas.'"></p>
+        </div>
+    </div>
+    <div class="inbox">
+        <a class="slot" th:each="d : ${departures}" th:href="@{/ruta/{id}(id=${d.id})}" style="color:inherit;text-decoration:none">
+            <div class="date-tile">
+                <b th:text="${@fmt.day(d.departureDate)}">2</b>
+                <span th:text="${@fmt.month(d.departureDate)}">dic</span>
+            </div>
+            <div>
+                <div class="slot__head">
+                    <span class="slot__code" th:text="${d.tourPackage.iata}">CTG</span>
+                    <span th:text="${d.tourPackage.name}">Cartagena colonial</span>
+                </div>
+                <p class="slot__who" th:text="${@fmt.time(d.departureTime)} + ', ' + ${d.meetingPoint}">06:00</p>
+            </div>
+            <span class="board__go" th:text="${@fmt.relative(d.departureDate)}">en 24 días</span>
+        </a>
+    </div>
+    <div class="empty" th:if="${#lists.isEmpty(departures)}">
+        <h2>No tienes salidas asignadas</h2>
+        <p>Cuando coordinación te asigne una salida, recibirás un aviso y aparecerá aquí.</p>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

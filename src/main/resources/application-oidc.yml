@@ -1,0 +1,13 @@
+# Perfil para el tenant OIDC real (D21, cierra IMP-01).
+# La API acepta tokens JWT; los roles se leen del claim "roles" o de realm_access.roles (Keycloak).
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER_URI}
+viajesplus:
+  security:
+    oidc:
+      enabled: true
+      roles-claim: ${OIDC_ROLES_CLAIM:roles}

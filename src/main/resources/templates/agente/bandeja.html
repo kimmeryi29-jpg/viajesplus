@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Por decidir')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: topbar('bandeja')}"></header>
+<main class="page">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <div class="page-head">
+        <div>
+            <h1>Reservas por decidir</h1>
+            <p>Ordenadas por fecha de salida, la más próxima primero. Cada una muestra si hoy pasaría las reglas de confirmación.</p>
+        </div>
+        <p class="muted" th:text="${#lists.size(pending)} == 1 ? '1 pendiente' : ${#lists.size(pending)} + ' pendientes'">4 pendientes</p>
+    </div>
+
+    <div class="inbox">
+        <article class="slot" th:each="r : ${pending}" th:id="${r.code}"
+                 th:with="d=${r.departure}, c=${checks.get(r.code)}">
+            <div class="date-tile" th:attr="aria-label=${@fmt.fullDate(d.departureDate)}">
+                <b th:text="${@fmt.day(d.departureDate)}">2</b>
+                <span th:text="${@fmt.month(d.departureDate)}">dic</span>
+            </div>
+            <div>
+                <div class="slot__head">
+                    <span class="slot__code" th:text="${r.code}">VP-7K2M9Q</span>
+                    <span th:text="${d.tourPackage.iata} + ', ' + ${d.tourPackage.name}">CTG</span>
+                </div>
+                <p class="slot__who">
+                    <span th:text="${r.customer.fullName}">Laura Gómez</span>,
+                    <span th:text="${r.travelers} == 1 ? '1 viajero' : ${r.travelers} + ' viajeros'">3 viajeros</span>,
+                    <span th:text="${@fmt.money(r.totalAmount)}">$3.600.000</span>
+                </p>
+                <ul class="rules" aria-label="Reglas de confirmación">
+                    <li th:classappend="${!c.advanceOk()} ? 'fail'"
+                        th:text="${c.waived()} ? 'Sale en ' + ${c.daysUntilDeparture()} + ' días, con excepción del Gerente' : (${c.advanceOk()} ? 'Sale en ' + ${c.daysUntilDeparture()} + ' días' : 'Sale en ' + ${c.daysUntilDeparture()} + ' días (mínimo 5)')">Antelación</li>
+                    <li th:classappend="${!c.hotelOk()} ? 'fail'"
+                        th:text="${c.hotelOk()} ? 'Hotel con disponibilidad' : 'Sin hotel confirmado'">Hotel</li>
+                    <li th:classappend="${!c.seatsOk()} ? 'fail'"
+                        th:text="${c.seatsOk()} ? 'Cupo suficiente (' + ${c.seatsLeftToConfirm()} + ' libres)' : 'Quedan ' + ${c.seatsLeftToConfirm()} + ' plazas por confirmar'">Cupo</li>
+                </ul>
+                <details class="reject" th:attr="open=${target == r.code and errorCode == 'MOTIVO_REQUERIDO'} ? 'open' : null">
+                    <summary>Rechazar con motivo</summary>
+                    <form th:action="@{/agente/reservas/{c}/rechazar(c=${r.code})}" method="post">
+                        <label th:for="'motivo-' + ${r.code}">Motivo que verá el cliente</label>
+                        <textarea th:id="'motivo-' + ${r.code}" name="motivo" rows="3" maxlength="500"
+                                  placeholder="Por ejemplo: no hay vuelos disponibles para esa fecha."></textarea>
+                        <div><button class="btn btn--danger-solid" type="submit">Rechazar reserva</button></div>
+                    </form>
+                </details>
+            </div>
+            <div class="slot__actions">
+                <form th:action="@{/agente/reservas/{c}/confirmar(c=${r.code})}" method="post">
+                    <button type="submit" style="width:100%" th:class="${c.allOk()} ? 'btn' : 'btn btn--ghost'"
+                            th:text="${c.allOk()} ? 'Confirmar' : 'Intentar confirmar'">Confirmar</button>
+                </form>
+                <form th:if="${!c.advanceOk() and !c.waived() and c.daysUntilDeparture() > 0}" th:action="@{/agente/reservas/{c}/excepcion(c=${r.code})}" method="post">
+                    <button class="btn btn--ghost" type="submit" style="width:100%">Pedir excepción</button>
+                </form>
+                <a class="btn btn--ghost" th:href="@{/reservas/{c}(c=${r.code})}">Ver detalle</a>
+            </div>
+        </article>
+    </div>
+
+    <div class="empty" th:if="${#lists.isEmpty(pending)}">
+        <h2>No hay reservas pendientes</h2>
+        <p>Las nuevas solicitudes de los clientes aparecerán aquí, ordenadas por fecha de salida.</p>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
