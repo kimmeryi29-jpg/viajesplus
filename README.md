@@ -6,6 +6,42 @@ en una agencia de viajes. Proyecto de Desarrollo de Aplicaciones Empresariales c
 - **Stack:** Java 21 · Spring Boot 3.5 · Spring Security · Spring Data JPA · Flyway · PostgreSQL / H2 · Thymeleaf · springdoc-openapi
 - **Fuente de verdad del alcance:** el Excel del proyecto (53 historias, PBI-01 a PBI-09, tareas T001–T028)
 
+**App publicada:** <https://viajesplus.onrender.com> · **Swagger:** <https://viajesplus.onrender.com/swagger-ui.html>
+(plan gratis: la primera visita puede tardar unos 50 segundos mientras la app despierta)
+
+## Capturas de la app
+
+| Inicio | Paquetes |
+|---|---|
+| ![Inicio con las próximas salidas desde Bogotá](docs/capturas/inicio.png) | ![Catálogo de paquetes con precio por persona](docs/capturas/paquetes.png) |
+| **Mis reservas (cliente)** | **Reservas por decidir (agente)** |
+| ![Reservas del cliente como pases de abordar](docs/capturas/mis-reservas.png) | ![Bandeja del agente con las reglas de confirmación](docs/capturas/bandeja-agente.png) |
+| **Próximas salidas (coordinador)** | **Reporte de reservas (gerente)** |
+| ![Salidas con ocupación, guía y conductor](docs/capturas/coordinador.png) | ![Reporte por estado, destino y mes con exportación a CSV](docs/capturas/reporte-gerente.png) |
+| **API en Swagger** | |
+| ![Swagger UI de la API de ViajesPlus](docs/capturas/swagger.png) | |
+
+## Arquitectura
+
+Monolito por capas (ADR-001): `domain` (reglas del negocio sin Spring), `application` (casos de uso),
+`adapter` (web con Thymeleaf, API REST, persistencia JPA y avisos) y `config` (seguridad, OpenAPI y datos de demostración).
+Las reglas viven en el dominio y se prueban sin base de datos. Por ejemplo, el reembolso al cancelar (CR-001, RN-08):
+
+```java
+public static int percentFor(long daysBefore) {
+    if (daysBefore >= FULL_REFUND_FROM_DAYS) {   // 15 días o más antes de la salida
+        return 100;
+    }
+    if (daysBefore >= HALF_REFUND_FROM_DAYS) {   // entre 7 y 14 días
+        return 50;
+    }
+    return 0;                                    // menos de 7 días
+}
+```
+
+`src/main/java/co/viajesplus/domain/rules/RefundPolicy.java` · el mismo patrón siguen la antelación mínima
+(`AdvancePolicy`, RN-04) y la cotización (`QuoteCalculator`).
+
 ## Arrancar en 1 minuto
 
 Requisitos: **JDK 21** y **Maven 3.9+** (o abrir la carpeta en IntelliJ IDEA, que trae Maven).
@@ -58,7 +94,7 @@ O contra una base existente: `SPRING_PROFILES_ACTIVE=postgres DB_URL=jdbc:postgr
 
 ## API
 
-Swagger UI: <http://localhost:8080/swagger-ui.html> · contrato: `specs/001-viajesplus/openapi.yaml`
+Swagger UI: <https://viajesplus.onrender.com/swagger-ui.html> (en local: <http://localhost:8080/swagger-ui.html>) · contrato: `specs/001-viajesplus/openapi.yaml`
 
 ```bash
 # Cotizar Cartagena (paquete 1, $1.200.000) para 3 viajeros → total 3600000 (AC-002.1)
@@ -140,7 +176,7 @@ acciones y amarillo de pase solo para lo pendiente.
 1. Sube este proyecto a un repositorio de GitHub.
 2. En <https://dashboard.render.com>: **New → Blueprint**, elige el repositorio y confirma.
    `render.yaml` crea la app (Docker, plan gratis) y una base PostgreSQL gratis, y las conecta.
-3. La primera construcción tarda 5–10 minutos. La URL queda como `https://viajesplus-xxxx.onrender.com`.
+3. La primera construcción tarda 5–10 minutos. La URL de este proyecto es <https://viajesplus.onrender.com>.
 
 En el plan gratis la app se duerme tras 15 minutos sin uso; la primera visita después tarda unos 50 segundos en despertar.
 La base PostgreSQL gratis de Render vence a los 30 días.
